@@ -38,3 +38,24 @@ body:has(#rift-gate.open) .bz-rift,body:has(#bz-intro.open) .bz-rift,body:has(#m
 .bz-rift[data-mood=proyectos]:not(.sleeping) .rift-light{animation-duration:1.5s}
 body:has(#warp.running) .bz-rift{visibility:hidden}
 @media(max-width:720px){.rift-news{font-size:7px;padding:3px 4px}.rift-status{font-size:7px}}
+
+/* RIFT: recognizable room personalities, visible flight paths */
+.bz-rift .rift-room-art>g{display:none}
+.bz-rift[data-mood=gaming] .rift-art-gaming,.bz-rift[data-mood=stories] .rift-art-stories,.bz-rift[data-mood=fotos] .rift-art-fotos,.bz-rift[data-mood=proyectos] .rift-art-proyectos{display:inline}
+.bz-rift[data-mood=gaming] .rift-avatar{animation:rift-gamer-hover 2.5s ease-in-out infinite;filter:drop-shadow(0 0 17px #b5f66288)}
+.bz-rift[data-mood=stories] .rift-avatar{animation:rift-story-hover 4.5s ease-in-out infinite;filter:drop-shadow(0 0 16px #ed92d688)}
+.bz-rift[data-mood=fotos] .rift-avatar{animation:rift-hover 4.4s ease-in-out infinite;filter:drop-shadow(0 0 17px #70ddd388)}
+.bz-rift[data-mood=proyectos] .rift-avatar{animation:rift-tech-hover 3.3s ease-in-out infinite;filter:drop-shadow(0 0 17px #f0a35b88)}
+.bz-rift[data-mood=fotos] .rift-art-fotos circle:last-child{animation:rift-light 2s infinite}
+.bz-rift[data-mood=stories] .rift-art-stories{transform-box:fill-box;transform-origin:center;animation:rift-heart-pulse 2s ease-in-out infinite}
+.bz-rift[data-mood=proyectos] .rift-art-proyectos{animation:rift-light 2.4s ease-in-out infinite}
+.bz-rift.flying .rift-avatar{animation:none!important;translate:none;filter:drop-shadow(0 0 19px #8df4d799)}
+.bz-rift.arriving .rift-avatar:before{background:radial-gradient(ellipse at center top,#d5ffdfbb,transparent 75%)}
+.bz-rift.sleeping .rift-avatar,.bz-rift.static .rift-avatar,.bz-rift.minimized .rift-avatar{animation:none!important}
+.bz-rift.sleeping .rift-room-art,.bz-rift.minimized .rift-room-art{display:none}
+.bz-rift.static .rift-room-art *{animation:none!important}
+@keyframes rift-gamer-hover{0%,100%{translate:0 0;rotate:-3deg}50%{translate:0 -10px;rotate:3deg}}
+@keyframes rift-story-hover{0%,100%{translate:0 0;rotate:-2deg}50%{translate:0 -6px;rotate:2deg}}
+@keyframes rift-tech-hover{0%,100%{translate:0 0}35%{translate:-3px -5px}70%{translate:3px -5px}}
+@keyframes rift-heart-pulse{0%,100%{transform:scale(.93)}50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.bz-rift *{animation:none!important}}
