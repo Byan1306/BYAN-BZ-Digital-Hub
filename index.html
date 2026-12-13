@@ -103,7 +103,7 @@ html,body{width:100%;height:100%;overflow:hidden!important;overscroll-behavior:n
 body:has(#rift-gate.open) main{overflow:hidden!important}@media(max-width:520px){.rift-header,.rift-footer{font-size:8px;letter-spacing:.08em}.rift-header b{font-size:15px}.rift-content{padding:62px 0}.rift-word{font-size:clamp(56px,15vw,86px)}.rift-portal{margin-bottom:19px}.rift-desc{margin:16px auto 24px}}@media(max-height:480px) and (min-width:521px){.rift-content{padding:15px 0}.rift-portal{width:78px;margin-bottom:10px}.rift-word{font-size:64px}.rift-desc{margin:10px auto 13px}.rift-kicker{margin-bottom:8px}.rift-enter{min-height:44px}.rift-micro{margin-top:8px}}@media(prefers-reduced-motion:reduce){.rift-portal:before,.rift-portal:after{animation:none}.rift-enter{transition:none}}
 </style>
 <link rel="stylesheet" href="./control-center.css?v=1">
-<link rel="stylesheet" href="./stories.css?v=4">
+<link rel="stylesheet" href="./stories.css?v=5">
 <link rel="stylesheet" href="./stories-studio.css?v=9">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
 <style id="production-v42">
@@ -658,4 +658,4 @@ $('#world-choice').addEventListener('change',()=>{if(!canEdit())return;state.app
 renderCloud();
 (async()=>{let i=0;while(!window.supabase?.createClient&&i++<100)await new Promise(r=>setTimeout(r,100));if(!window.supabase?.createClient){toast('No se pudo conectar con la nube');return}db=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await loadPublic();let {data}=await db.auth.getSession();await authChanged(data?.session?.user||null);db.auth.onAuthStateChange((e,x)=>{if(['SIGNED_IN','SIGNED_OUT','INITIAL_SESSION','USER_UPDATED'].includes(e))setTimeout(()=>authChanged(x?.user||null),0)})})();
 })();
-</script><script defer src="./stories.js?v=12"></script><script defer src="./stories-studio.js?v=15"></script></body></html>
+</script><script defer src="./stories.js?v=13"></script><script defer src="./stories-studio.js?v=15"></script></body></html>
