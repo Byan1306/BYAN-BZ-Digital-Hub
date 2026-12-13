@@ -97,3 +97,20 @@ body:not(.is-admin) #story-new-btn,body:not(.is-admin) #story-clean-btn{display:
 .story-form{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){.story-ring,.story-button{transition:none}}
+
+/* V42 · Highlight collections & owner archive */
+.story-group-title{font:600 12px/1.5 inherit;letter-spacing:.12em;text-transform:uppercase;color:var(--accent,#d5fa47);margin:20px 0 12px}
+.story-collections{display:flex;gap:20px;overflow-x:auto;padding:5px 4px 20px;scroll-snap-type:x proximity}
+.story-collection{display:flex;flex:0 0 112px;flex-direction:column;align-items:center;gap:7px;text-align:center;background:transparent;border:0;color:inherit;cursor:pointer;scroll-snap-align:start;padding:0}
+.collection-cover{display:block;overflow:hidden;box-sizing:border-box;width:92px;height:92px;padding:3px;border:2px solid var(--accent,#d5fa47);border-radius:50%;background:#161628;transition:transform .2s;box-shadow:0 0 24px #a656e633}
+.collection-cover img,.collection-cover video{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}
+.story-collection:hover .collection-cover{transform:translateY(-4px)}
+.story-collection strong{font-size:13px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.story-collection small{color:#a0a4c2;font-size:10px}
+#story-strip .story-ring video{width:100%;height:100%;object-fit:cover;border:0;pointer-events:none}
+#story-archive{border-top:1px solid #ffffff24;padding:16px 0}
+#story-archive-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.story-archive-item{display:flex;align-items:center;gap:10px;text-align:left;padding:8px;border:1px solid #ffffff24;border-radius:8px;background:#17172a;color:#fff;cursor:pointer;min-width:0}
+.story-archive-item img,.story-archive-item video{width:48px;height:64px;object-fit:cover;border-radius:4px;pointer-events:none}
+.story-archive-item span{min-width:0;overflow-wrap:anywhere}.story-archive-item small{display:block;margin-top:4px;color:#aaa;font-size:10px}
+.story-photo[hidden]{display:none!important}.story-admin-actions{flex-wrap:wrap}
+@media(max-width:600px){.story-collections{gap:10px}.story-collection{flex-basis:87px}.collection-cover{width:72px;height:72px}.story-collection strong{max-width:86px}}
