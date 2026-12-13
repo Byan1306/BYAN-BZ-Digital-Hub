@@ -658,4 +658,4 @@ $('#world-choice').addEventListener('change',()=>{if(!canEdit())return;state.app
 renderCloud();
 (async()=>{let i=0;while(!window.supabase?.createClient&&i++<100)await new Promise(r=>setTimeout(r,100));if(!window.supabase?.createClient){toast('No se pudo conectar con la nube');return}db=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await loadPublic();let {data}=await db.auth.getSession();await authChanged(data?.session?.user||null);db.auth.onAuthStateChange((e,x)=>{if(['SIGNED_IN','SIGNED_OUT','INITIAL_SESSION','USER_UPDATED'].includes(e))setTimeout(()=>authChanged(x?.user||null),0)})})();
 })();
-</script><script defer src="./stories.js?v=11"></script><script defer src="./stories-studio.js?v=15"></script></body></html>
+</script><script defer src="./stories.js?v=12"></script><script defer src="./stories-studio.js?v=15"></script></body></html>
