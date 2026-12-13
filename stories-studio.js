@@ -36,7 +36,7 @@ function initStoryState(editing){
    filter:editing&&editing.image_filter||'original', fit:editing&&editing.photo_fit||'cover',
    photoX:editing?Number(editing.photo_x):50,photoY:editing?Number(editing.photo_y):50,photoZoom:editing?Number(editing.photo_zoom):1,
    caption:editing&&editing.caption||'',captionColor:editing&&editing.caption_color||'#ffffff',captionPosition:editing&&editing.caption_position||'bottom',
-   emoji:editing&&editing.emoji||'',title:editing&&editing.title||'',pinned:!!(editing&&editing.pinned),collection:editing&&editing.collection_name||'',videoDuration:0,
+   emoji:editing&&editing.emoji||'',title:editing&&editing.title||'',pinned:!!(editing&&editing.pinned),collection:editing&&editing.pinned&&editing.collection_id||'',videoDuration:0,
    mode:editing&&editing.music_mode||'clip',start:editing?Number(editing.music_start_sec||0):0,clip:editing?Math.min(120,Number(editing.duration_seconds||15)):15,
    noMusicDuration:editing?fns.clamp(editing.duration_seconds||8,5,20):8,
    lyricsEnabled:!!(editing&&editing.lyrics_enabled),lyricsLrc:editing&&editing.lyrics_lrc||'',lyricsStyle:editing&&editing.lyrics_style||'karaoke',busy:false
@@ -77,6 +77,7 @@ function photoPanel(){
  return '<div class="studio-panel"><h3>Encuadre de foto</h3><p class="studio-sub">Como en las Stories: elige cómo llenar el marco y arrastra la foto para recolocarla.</p>'
  +(S.editing?'<p class="studio-note">Puedes cambiar el encuadre sin volver a subir la fotografía.</p>':
  '<label>Foto o video (MP4/WebM, hasta 20 MB)<input id="studio-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"></label>')
+ +collectionField()
  +'<div class="studio-preview-controls"><span class="studio-note">Ajuste</span><div class="studio-photo-modes">'
  +'<button type="button" data-photo-fit="cover" class="'+(S.fit==='cover'?'active':'')+'">Llenar</button>'
  +'<button type="button" data-photo-fit="contain" class="'+(S.fit==='contain'?'active':'')+'">Foto completa</button></div></div>'
@@ -129,12 +130,12 @@ function filtersPanel(){
  +filters.map(function(k){return '<button type="button" class="studio-filter'+(k[0]===S.filter?' active':'')+'" data-studio-filter="'+k[0]+'">'+k[1]+'</button>'}).join('')
  +'</div></div>';
 }
+function collectionField(){return '<label>Guardar en colección<select id="studio-collection"><option value="">Solo 24 horas</option>'+(opts.collections||[]).map(function(c){return '<option value="'+fns.esc(c.id)+'"'+(c.id===S.collection?' selected':'')+'>'+fns.esc(c.name)+'</option>'}).join('')+'</select></label>'+(!(opts.collections||[]).length?'<p class="studio-note">Creá primero una colección desde Mis historias para poder destacar publicaciones.</p>':'')}
 function optionsPanel(){
  return '<div class="studio-panel"><h3>Detalles de la story</h3><p class="studio-sub">El nombre aparece bajo la miniatura.</p>'
  +'<label>Nombre<input type="text" id="studio-title" maxlength="72" value="'+fns.esc(S.title)+'" placeholder="Ej. Un día increíble"></label>'
- +'<label class="studio-check"><input type="checkbox" id="studio-highlight"'+(S.pinned?' checked':'')+'> ★ Guardar en destacadas</label>'
- +'<label>Carpeta destacada (opcional)<input id="studio-collection" maxlength="72" list="studio-collections-list" placeholder="Ej. Gaming, Nosotros" value="'+fns.esc(S.collection)+'"><datalist id="studio-collections-list">'+(opts.collectionNames||[]).map(function(n){return '<option value="'+fns.esc(n)+'">' }).join('')+'</datalist></label>'
- +'<p class="studio-note">Las historias normales vencen a las 24 horas. Escribir una carpeta las convierte en destacadas.</p>'
+ +collectionField()
+ +'<p class="studio-note">Sin colección, la historia dura 24 horas. Elegí una carpeta para mantenerla destacada.</p>'
  +(!S.selected?'<label>Duración sin música (5–20 s)<input type="number" id="studio-no-music-duration" min="5" max="20" value="'+S.noMusicDuration+'"></label>':'')
  +'<div class="studio-preview-controls"><button type="button" class="studio-action secondary" id="studio-go-music">♫ Añadir música</button></div>'
  +'</div>';
@@ -606,7 +607,7 @@ function attachEvents(){
   if(t.id==='studio-text-position')S.captionPosition=t.value;
   if(t.id==='studio-emoji')S.emoji=t.value;
   if(['studio-text-value','studio-text-color','studio-text-position','studio-emoji'].includes(t.id)){preview();return}
-  if(t.id==='studio-collection'){S.collection=t.value;S.pinned=!!t.value.trim()||S.pinned;var check=$('#studio-highlight');if(check)check.checked=S.pinned}if(t.id==='studio-title')S.title=t.value;
+  if(t.id==='studio-collection'){S.collection=t.value;S.pinned=!!t.value}if(t.id==='studio-title')S.title=t.value;
   if(t.id==='studio-highlight'){S.pinned=t.checked;if(!t.checked){S.collection='';var c=$('#studio-collection');if(c)c.value=''}}
   if(t.id==='studio-license-confirm')S.licenseConfirmed=t.checked;
   if(t.id==='studio-lyrics-enabled')S.lyricsEnabled=t.checked;
@@ -654,7 +655,7 @@ function payloadForStory(){
  return {
   title:S.title.trim().slice(0,72),image_filter:S.filter,caption:S.caption.trim().slice(0,280),
   caption_color:S.captionColor,caption_position:S.captionPosition,emoji:S.emoji,
-  pinned:S.pinned||!!S.collection.trim(),collection_name:S.collection.trim().slice(0,72),collection_cover:!!(S.editing&&S.editing.collection_cover&&S.editing.collection_name===S.collection.trim()&&(S.pinned||S.collection.trim())),media_type:S.file&&S.file.type.startsWith('video/')||!S.file&&S.editing&&S.editing.media_type==='video'?'video':'image',music_mode:t?S.mode:'clip',music_source:t?t.source:'upload',
+  pinned:!!S.collection,collection_id:S.collection||null,collection_name:((opts.collections||[]).find(function(c){return c.id===S.collection})||{}).name||'',collection_cover:!!(S.editing&&S.editing.collection_cover&&S.editing.collection_id===S.collection&&S.collection),media_type:S.file&&S.file.type.startsWith('video/')||!S.file&&S.editing&&S.editing.media_type==='video'?'video':'image',music_mode:t?S.mode:'clip',music_source:t?t.source:'upload',
   music_track_id:t&&t.source==='audius'?t.id:null,
   music_path:t&&(t.source==='library'||t.source==='upload')?t.path:null,
   music_title:t?t.title.slice(0,100):'',
