@@ -53,7 +53,7 @@ async function load(){
  if(out.error||folders.error){showMsg('No se pudieron cargar las historias: '+(out.error||folders.error).message);return}
  var next=out.data||[];if(!owner)next=next.filter(validActive);
  try{await prepareMedia(next.flatMap(function(s){return [s.image_path,s.music_path]}).concat((folders.data||[]).map(function(c){return c.cover_path})))}catch(e){showMsg('No se pudo cargar el contenido multimedia: '+e.message);return}
- if(epoch!==loadEpoch)return;rows=next;collections=folders.data||[];draw();showMsg('');
+ if(epoch!==loadEpoch)return;rows=next;collections=folders.data||[];draw();showMsg(''); var news=next.filter(function(s){return Date.parse(s.expires_at)>Date.now()}).sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at)});window.dispatchEvent(new CustomEvent('byan-story-news',{detail:{count:news.length,latest:news[0]?.created_at||''}}));
  clearTimeout(refreshTimer);refreshTimer=setTimeout(load,240000);
 }
 function stopPlayback(){
