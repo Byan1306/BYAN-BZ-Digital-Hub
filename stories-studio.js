@@ -20,7 +20,7 @@ function stopAudio(){if(listenAudio){listenAudio.pause();listenAudio.removeAttri
 function markup(){
  return '<div class="story-dialog story-studio" id="studio-root">'
  +'<div class="studio-left"><div class="studio-top"><button type="button" class="studio-ghost" id="studio-cancel">← Cancelar</button><strong>BYAN_BZ · STORY</strong><button type="button" class="studio-publish" id="studio-publish">Publicar</button></div>'
- +'<div class="studio-canvas" id="studio-canvas"><div class="studio-placeholder" id="studio-photo-placeholder"><span>✦</span>Selecciona una fotografía<br>para comenzar tu story</div><img id="studio-preview" alt="Vista previa de la story"><div class="story-lyrics karaoke" id="studio-lyrics-preview"></div><div class="story-textoverlay bottom" id="studio-caption-preview"></div><div class="story-emoji" id="studio-emoji-preview"></div><div class="studio-crop-hint" id="studio-drag-hint" hidden>Arrastra la foto para ajustar el encuadre</div></div></div>'
+ +'<div class="studio-canvas" id="studio-canvas"><div class="studio-placeholder" id="studio-photo-placeholder"><span>✦</span>Selecciona una fotografía<br>para comenzar tu story</div><img id="studio-preview" alt="Vista previa de la story"><video id="studio-video-preview" muted playsinline loop hidden></video><div class="story-lyrics karaoke" id="studio-lyrics-preview"></div><div class="story-textoverlay bottom" id="studio-caption-preview"></div><div class="story-emoji" id="studio-emoji-preview"></div><div class="studio-crop-hint" id="studio-drag-hint" hidden>Arrastra la foto para ajustar el encuadre</div></div></div>'
  +'<div class="studio-right"><nav class="studio-tools" aria-label="Herramientas de Stories">'
  +'<button type="button" class="studio-tab" data-studio-panel="photo"><span class="studio-tab-icon">◱</span> Foto</button>'
  +'<button type="button" class="studio-tab" data-studio-panel="music"><span class="studio-tab-icon">♫</span> Música</button>'
@@ -36,7 +36,7 @@ function initStoryState(editing){
    filter:editing&&editing.image_filter||'original', fit:editing&&editing.photo_fit||'cover',
    photoX:editing?Number(editing.photo_x):50,photoY:editing?Number(editing.photo_y):50,photoZoom:editing?Number(editing.photo_zoom):1,
    caption:editing&&editing.caption||'',captionColor:editing&&editing.caption_color||'#ffffff',captionPosition:editing&&editing.caption_position||'bottom',
-   emoji:editing&&editing.emoji||'',title:editing&&editing.title||'',pinned:!!(editing&&editing.pinned),
+   emoji:editing&&editing.emoji||'',title:editing&&editing.title||'',pinned:!!(editing&&editing.pinned),collection:editing&&editing.collection_name||'',videoDuration:0,
    mode:editing&&editing.music_mode||'clip',start:editing?Number(editing.music_start_sec||0):0,clip:editing?Math.min(120,Number(editing.duration_seconds||15)):15,
    noMusicDuration:editing?fns.clamp(editing.duration_seconds||8,5,20):8,
    lyricsEnabled:!!(editing&&editing.lyrics_enabled),lyricsLrc:editing&&editing.lyrics_lrc||'',lyricsStyle:editing&&editing.lyrics_style||'karaoke',busy:false
@@ -44,9 +44,9 @@ function initStoryState(editing){
 }
 function preview(){
  if(!S)return;
- var img=$('#studio-preview'),holder=$('#studio-photo-placeholder');if(!img)return;
+ var image=$('#studio-preview'),video=$('#studio-video-preview'),holder=$('#studio-photo-placeholder');if(!image)return;var isVideo=S.file?S.file.type.startsWith('video/'):S.editing&&S.editing.media_type==='video';var img=isVideo?video:image;image.hidden=!!isVideo;video.hidden=!isVideo;if(isVideo)image.style.display='none';else{video.pause();video.style.display='none'}
  var src=previewURL||(S.editing?opts.mediaURL(S.editing.image_path):'');
- if(src){img.src=src;img.style.display='block';holder.hidden=true}
+ if(src){if(img.getAttribute('src')!==src)img.src=src;img.style.display='block';holder.hidden=true;if(isVideo)video.play().catch(function(){})}
  else{img.style.display='none';holder.hidden=false}
  img.style.objectFit=S.fit;img.style.objectPosition=fns.clamp(S.photoX,0,100)+'% '+fns.clamp(S.photoY,0,100)+'%';
  img.style.transform='scale('+fns.clamp(S.photoZoom,1,3)+')';
@@ -76,7 +76,7 @@ function setPanel(panel){
 function photoPanel(){
  return '<div class="studio-panel"><h3>Encuadre de foto</h3><p class="studio-sub">Como en las Stories: elige cómo llenar el marco y arrastra la foto para recolocarla.</p>'
  +(S.editing?'<p class="studio-note">Puedes cambiar el encuadre sin volver a subir la fotografía.</p>':
- '<label>Fotografía para la story<input id="studio-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>')
+ '<label>Foto o video (MP4/WebM, hasta 20 MB)<input id="studio-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"></label>')
  +'<div class="studio-preview-controls"><span class="studio-note">Ajuste</span><div class="studio-photo-modes">'
  +'<button type="button" data-photo-fit="cover" class="'+(S.fit==='cover'?'active':'')+'">Llenar</button>'
  +'<button type="button" data-photo-fit="contain" class="'+(S.fit==='contain'?'active':'')+'">Foto completa</button></div></div>'
@@ -133,7 +133,8 @@ function optionsPanel(){
  return '<div class="studio-panel"><h3>Detalles de la story</h3><p class="studio-sub">El nombre aparece bajo la miniatura.</p>'
  +'<label>Nombre<input type="text" id="studio-title" maxlength="72" value="'+fns.esc(S.title)+'" placeholder="Ej. Un día increíble"></label>'
  +'<label class="studio-check"><input type="checkbox" id="studio-highlight"'+(S.pinned?' checked':'')+'> ★ Guardar en destacadas</label>'
- +'<p class="studio-note">Las stories normales dejan de aparecer después de 24 horas. Las destacadas permanecen visibles.</p>'
+ +'<label>Carpeta destacada (opcional)<input id="studio-collection" maxlength="72" list="studio-collections-list" placeholder="Ej. Gaming, Nosotros" value="'+fns.esc(S.collection)+'"><datalist id="studio-collections-list">'+(opts.collectionNames||[]).map(function(n){return '<option value="'+fns.esc(n)+'">' }).join('')+'</datalist></label>'
+ +'<p class="studio-note">Las historias normales vencen a las 24 horas. Escribir una carpeta las convierte en destacadas.</p>'
  +(!S.selected?'<label>Duración sin música (5–20 s)<input type="number" id="studio-no-music-duration" min="5" max="20" value="'+S.noMusicDuration+'"></label>':'')
  +'<div class="studio-preview-controls"><button type="button" class="studio-action secondary" id="studio-go-music">♫ Añadir música</button></div>'
  +'</div>';
@@ -272,7 +273,7 @@ async function loadLibrary(){
  var out=await opts.db.from('music_library').select('id,title,artist,path,duration_seconds').order('created_at',{ascending:false}).limit(100);
  if(!S)return;
  if(out.error){renderSearchMessage('No se pudo leer tu biblioteca: '+out.error.message);return}
- S.library=(out.data||[]).map(function(t){return {source:'library',id:t.id,title:t.title,artist:t.artist||'',path:t.path,duration:Number(t.duration_seconds)||0,artwork:'',link:''}});
+ try{await opts.prepareMedia((out.data||[]).map(function(t){return t.path}))}catch(e){setError(e.message);return}if(!S)return;S.library=(out.data||[]).map(function(t){return {source:'library',id:t.id,title:t.title,artist:t.artist||'',path:t.path,duration:Number(t.duration_seconds)||0,artwork:'',link:''}});
  if(S.catalog==='library')updateResultsFromLibrary();
  if(S.catalog==='all'&&!S.searchTerm.trim())paintResults();
 }
@@ -605,8 +606,8 @@ function attachEvents(){
   if(t.id==='studio-text-position')S.captionPosition=t.value;
   if(t.id==='studio-emoji')S.emoji=t.value;
   if(['studio-text-value','studio-text-color','studio-text-position','studio-emoji'].includes(t.id)){preview();return}
-  if(t.id==='studio-title')S.title=t.value;
-  if(t.id==='studio-highlight')S.pinned=t.checked;
+  if(t.id==='studio-collection'){S.collection=t.value;S.pinned=!!t.value.trim()||S.pinned;var check=$('#studio-highlight');if(check)check.checked=S.pinned}if(t.id==='studio-title')S.title=t.value;
+  if(t.id==='studio-highlight'){S.pinned=t.checked;if(!t.checked){S.collection='';var c=$('#studio-collection');if(c)c.value=''}}
   if(t.id==='studio-license-confirm')S.licenseConfirmed=t.checked;
   if(t.id==='studio-lyrics-enabled')S.lyricsEnabled=t.checked;
   if(t.id==='studio-lyrics-lrc')S.lyricsLrc=t.value;
@@ -639,7 +640,7 @@ function attachEvents(){
 }
 function setPhoto(file){
  if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
- S.file=file||null;if(file)previewURL=URL.createObjectURL(file);preview();
+ S.file=file||null;S.videoDuration=0;if(file)previewURL=URL.createObjectURL(file);preview();
 }
 function payloadForStory(){
  var t=S.selected;
@@ -653,7 +654,7 @@ function payloadForStory(){
  return {
   title:S.title.trim().slice(0,72),image_filter:S.filter,caption:S.caption.trim().slice(0,280),
   caption_color:S.captionColor,caption_position:S.captionPosition,emoji:S.emoji,
-  pinned:S.pinned,music_mode:t?S.mode:'clip',music_source:t?t.source:'upload',
+  pinned:S.pinned||!!S.collection.trim(),collection_name:S.collection.trim().slice(0,72),collection_cover:!!(S.editing&&S.editing.collection_cover&&S.editing.collection_name===S.collection.trim()&&(S.pinned||S.collection.trim())),media_type:S.file&&S.file.type.startsWith('video/')||!S.file&&S.editing&&S.editing.media_type==='video'?'video':'image',music_mode:t?S.mode:'clip',music_source:t?t.source:'upload',
   music_track_id:t&&t.source==='audius'?t.id:null,
   music_path:t&&(t.source==='library'||t.source==='upload')?t.path:null,
   music_title:t?t.title.slice(0,100):'',
@@ -715,8 +716,10 @@ async function publish(){
     var out=await opts.db.from('stories').update(payload).eq('id',S.editing.id);
     if(out.error)throw Error(out.error.message);
   }else{
-    var optimized=await opts.compressPhoto(S.file);
-    var extension=optimized.type==='image/webp'?'webp':optimized.type==='image/jpeg'?'jpg':optimized.type==='image/png'?'png':'avif';
+    var isVideo=payload.media_type==='video', optimized;
+    if(isVideo){if(!['video/mp4','video/webm'].includes(S.file.type)||S.file.size>20971520)throw Error('Usa MP4 o WebM de hasta 20 MB.');optimized=S.file;var v=$('#studio-video-preview');if(v&&Number.isFinite(v.duration)&&!S.selected)payload.duration_seconds=Math.max(5,Math.min(120,Math.ceil(v.duration)));}
+    else optimized=await opts.compressPhoto(S.file);
+    var extension=isVideo?(optimized.type==='video/mp4'?'mp4':'webm'):optimized.type==='image/webp'?'webp':optimized.type==='image/jpeg'?'jpg':optimized.type==='image/png'?'png':'avif';
     payload.image_path=await opts.uploadFile('images/'+crypto.randomUUID()+'.'+extension,optimized);
     uploaded.push(payload.image_path);
     var created=await opts.db.from('stories').insert(payload).select('id').single();
