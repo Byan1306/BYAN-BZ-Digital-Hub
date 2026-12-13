@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var ctx,db,rows=[],active=[],index=-1,layer=null,timer=null,audio=null,photoPreview=null,locked=false,working=false;
-var bucket='byan-stories', signed=new Map(), loadEpoch=0, refreshTimer=null, archiveOpen=false, groups=[];
+var bucket='byan-stories', signed=new Map(), loadEpoch=0, refreshTimer=null, archiveOpen=false, groups=[], collections=[];
 var filters={
  original:{label:'Natural',css:'none'},
  cinematico:{label:'Cine',css:'contrast(1.24) saturate(.86) brightness(.83)'},
@@ -22,7 +22,7 @@ function mediaURL(path){if(!path||!/^[a-zA-Z0-9_./-]{1,300}$/.test(path))return 
 function showMsg(message){var e=el('#story-message');if(e)e.textContent=message}
 function labelDate(s){if(s.pinned)return 'Destacada';var mins=Math.max(0,Math.round((Date.now()-Date.parse(s.created_at))/60000));return mins<60?String(mins)+' min':String(Math.floor(mins/60))+' h'}
 function validActive(s){return !!s.pinned||Date.parse(s.expires_at)>Date.now()}
-function collectionKey(s){return (s.collection_name||'Destacadas').trim()||'Destacadas'}
+function collectionKey(s){return s.collection_id||'legacy:'+((s.collection_name||'Destacadas').trim()||'Destacadas')}
 async function prepareMedia(paths){
  var wanted=[...new Set(paths.filter(Boolean))];if(!wanted.length)return;
  var out=await db.storage.from(bucket).createSignedUrls(wanted,900);
@@ -36,10 +36,11 @@ function draw(){
  var strip=el('#story-strip');if(!strip)return;
  recent=rows.filter(function(s){return Date.parse(s.expires_at)>Date.now()}).sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at)});
  archived=isAdmin()?rows.filter(function(s){return !validActive(s)}):[];
- var map=new Map();rows.filter(function(s){return s.pinned}).forEach(function(s){var k=collectionKey(s);if(!map.has(k))map.set(k,[]);map.get(k).push(s)});
- groups=[...map].map(function(pair){var items=pair[1].sort(function(a,b){return Date.parse(a.created_at)-Date.parse(b.created_at)});return {name:pair[0],items:items,cover:items.find(function(s){return s.collection_cover})||items[items.length-1]}});
+ var map=new Map();collections.forEach(function(c){map.set(c.id,{id:c.id,name:c.name,cover_path:c.cover_path,items:[]})});
+ rows.filter(function(s){return s.pinned}).forEach(function(s){var k=collectionKey(s);if(!map.has(k))map.set(k,{id:null,name:(s.collection_name||'Destacadas').trim()||'Destacadas',cover_path:null,items:[]});map.get(k).items.push(s)});
+ groups=[...map.values()].filter(function(g){return g.items.length||isAdmin()}).map(function(g){g.items.sort(function(a,b){return Date.parse(a.created_at)-Date.parse(b.created_at)});g.cover=g.items.find(function(s){return s.collection_cover})||g.items[g.items.length-1];return g});
  strip.innerHTML=recent.length?recent.map(tile).join(''):'<div class="story-empty">No hay historias de las últimas 24 horas.</div>';
- var section=el('#story-collections');section.innerHTML=groups.length?groups.map(function(g,i){return '<button class="story-collection" data-collection="'+i+'"><span class="collection-cover">'+thumbMedia(g.cover)+'</span><strong>'+esc(g.name)+'</strong><small>'+g.items.length+' historias</small></button>'}).join(''):'<p class="story-note">Todavía no hay colecciones destacadas.</p>';
+ var section=el('#story-collections');section.innerHTML=(isAdmin()?'<button class="story-collection collection-create" data-new-collection type="button"><span class="collection-cover collection-placeholder">＋</span><strong>Crear colección</strong><small>Nueva carpeta</small></button>':'')+groups.map(function(g,i){var cover=g.cover_path?'<img loading="lazy" src="'+esc(mediaURL(g.cover_path))+'" alt="">':g.cover?thumbMedia(g.cover):'<span class="collection-placeholder">✦</span>';return '<div class="collection-item"><button class="story-collection" data-collection="'+i+'" type="button"><span class="collection-cover">'+cover+'</span><strong>'+esc(g.name)+'</strong><small>'+g.items.length+' historias</small></button>'+(isAdmin()&&g.id?'<button class="collection-edit" data-edit-collection="'+i+'" type="button" aria-label="Editar '+esc(g.name)+'">✎ Editar</button>':'')+'</div>'}).join('')+(!groups.length&&!isAdmin()?'<p class="story-note">Todavía no hay colecciones destacadas.</p>':'');
  var arch=el('#story-archive');arch.hidden=!isAdmin();el('#story-archive-toggle').textContent=(archiveOpen?'Cerrar archivo':'Archivo privado')+' · '+archived.length;
  el('#story-archive-list').hidden=!archiveOpen||!isAdmin();el('#story-archive-list').innerHTML=archiveOpen&&isAdmin()?(archived.length?archived.map(function(s,i){return '<button class="story-archive-item" data-archive-index="'+i+'">'+thumbMedia(s)+'<span>'+esc(s.title||'Historia')+'<small>'+new Date(s.created_at).toLocaleDateString()+'</small></span></button>'}).join(''):'<p class="story-note">No hay historias vencidas.</p>'):'';
  var clean=el('#story-clean-btn');if(clean)clean.hidden=!isAdmin()||!archived.length;
@@ -47,12 +48,12 @@ function draw(){
 }
 async function load(){
  if(!db)return;var epoch=++loadEpoch, owner=isAdmin();
- var out=await db.from('stories').select('*').order('created_at',{ascending:false}).limit(1000);
+ var result=await Promise.all([db.from('stories').select('*').order('created_at',{ascending:false}).limit(1000),db.from('story_collections').select('id,name,cover_path,created_at').order('created_at',{ascending:true})]);var out=result[0],folders=result[1];
  if(epoch!==loadEpoch)return;
- if(out.error){showMsg('No se pudieron cargar las historias: '+out.error.message);return}
+ if(out.error||folders.error){showMsg('No se pudieron cargar las historias: '+(out.error||folders.error).message);return}
  var next=out.data||[];if(!owner)next=next.filter(validActive);
- try{await prepareMedia(next.flatMap(function(s){return [s.image_path,s.music_path]}))}catch(e){showMsg('No se pudo cargar el contenido multimedia: '+e.message);return}
- if(epoch!==loadEpoch)return;rows=next;draw();showMsg('');
+ try{await prepareMedia(next.flatMap(function(s){return [s.image_path,s.music_path]}).concat((folders.data||[]).map(function(c){return c.cover_path})))}catch(e){showMsg('No se pudo cargar el contenido multimedia: '+e.message);return}
+ if(epoch!==loadEpoch)return;rows=next;collections=folders.data||[];draw();showMsg('');
  clearTimeout(refreshTimer);refreshTimer=setTimeout(load,240000);
 }
 function stopPlayback(){
@@ -166,25 +167,47 @@ function showStory(i){
  }
  timer=setTimeout(function(){if(layer&&index===i)showStory(i+1)},seconds*1000);
 }
-async function chooseCollection(s){
- if(!isAdmin())return;stopPlayback();var names=groups.map(function(g){return g.name});
- var name=prompt('Nombre de la colección (existentes: '+(names.join(', ')||'ninguna')+').',s.collection_name||'');
- if(name===null){removeLayer();return}name=name.trim().slice(0,72);if(!name){removeLayer();return}
- var out=await db.from('stories').update({pinned:true,collection_name:name,collection_cover:false}).eq('id',s.id);
- if(out.error){alert(out.error.message);removeLayer();return}removeLayer();await load();
+function collectionOptions(current){return collections.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===current?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
+function chooseCollection(s){
+ if(!isAdmin())return;
+ mount('compose','<div class="story-dialog collection-manager"><h2>Guardar en colección</h2><p>Elegí exactamente dónde querés guardar esta historia.</p><label>Colección<select id="collection-pick"><option value="">Seleccioná una carpeta</option>'+collectionOptions(s.collection_id)+'</select></label><div class="collection-buttons"><button class="story-button primary" id="collection-assign">Guardar</button><button class="story-button" id="collection-new-inline">＋ Nueva colección</button><button class="story-button" id="collection-cancel">Cancelar</button></div><p class="story-error" id="collection-error"></p></div>');
+ el('#collection-cancel').onclick=removeLayer;el('#collection-new-inline').onclick=function(){openCollectionEditor(null,s)};
+ el('#collection-assign').onclick=async function(){if(!isAdmin())return;var c=collections.find(function(x){return x.id===el('#collection-pick').value});if(!c){el('#collection-error').textContent='Elegí una colección.';return}this.disabled=true;var out=await db.from('stories').update({pinned:true,collection_id:c.id,collection_name:c.name,collection_cover:false}).eq('id',s.id).select('id');if(out.error||!out.data.length){el('#collection-error').textContent=out.error?out.error.message:'Sin permiso';this.disabled=false;return}removeLayer();await load()};
+}
+function openCollectionEditor(g,initial){
+ if(!isAdmin())return;
+ var current=g&&g.id,selected=new Set(rows.filter(function(s){return current&&s.pinned&&s.collection_id===current}).map(function(s){return s.id}));if(initial)selected.add(initial.id);
+ var cover=g&&g.cover_path?mediaURL(g.cover_path):g&&g.cover&&g.cover.media_type!=='video'?mediaURL(g.cover.image_path):'';
+ mount('compose','<div class="story-dialog collection-manager"><div class="collection-heading"><div><div class="story-group-title">COLECCIONES DESTACADAS</div><h2>'+(g?'Editar colección':'Crear colección')+'</h2></div><button class="story-icon-btn" id="collection-close" aria-label="Cerrar">×</button></div><label>Nombre de la colección<input id="collection-name" maxlength="72" placeholder="Ej. Nosotros" value="'+esc(g?g.name:'')+'"></label><div class="collection-profile"><span class="collection-cover" id="collection-preview">'+(cover?'<img src="'+esc(cover)+'" alt="Portada">':'<span class="collection-placeholder">✦</span>')+'</span><label>Foto de perfil / portada<input id="collection-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label></div><h3>Elegí las historias</h3><p>Marcá las que querés guardar. Si están en otra carpeta, se moverán a esta. Quitar una historia de la colección no la elimina.</p><div class="collection-story-picker">'+(rows.length?rows.map(function(s){var other=collections.find(function(c){return c.id===s.collection_id});return '<label class="collection-story-option"><input type="checkbox" value="'+esc(s.id)+'"'+(selected.has(s.id)?' checked':'')+'>'+thumbMedia(s)+'<span>'+esc(s.title||'Mi historia')+'<small>'+esc(s.pinned?(other?other.name:'Destacada'):new Date(s.created_at).toLocaleDateString())+'</small></span></label>'}).join(''):'<p>Podés añadir historias después.</p>')+'</div><div class="collection-buttons"><button class="story-button primary" id="collection-save">Guardar colección</button><button class="story-button" id="collection-cancel">Cancelar</button></div><p class="story-error" id="collection-error" aria-live="polite"></p></div>');
+ el('#collection-close').onclick=el('#collection-cancel').onclick=removeLayer;
+ el('#collection-file').onchange=function(){if(photoPreview)URL.revokeObjectURL(photoPreview);var f=this.files[0];if(!f)return;photoPreview=URL.createObjectURL(f);el('#collection-preview').innerHTML='<img alt="Vista previa" src="'+esc(photoPreview)+'">'};
+ el('#collection-save').onclick=async function(){
+  if(!isAdmin()||this.disabled)return;var btn=this,err=el('#collection-error'),name=el('#collection-name').value.trim();if(!name){err.textContent='Escribí un nombre.';return}
+  var ids=[...layer.querySelectorAll('.collection-story-option input:checked')].map(function(x){return x.value}),file=el('#collection-file').files[0],path=null,id=current,collectionSaved=false;btn.disabled=true;err.textContent='Guardando…';
+  try{
+   if(file){var blob=await compressPhoto(file),ext=({'image/webp':'webp','image/jpeg':'jpg','image/png':'png','image/avif':'avif'})[blob.type];if(!ext)throw Error('Formato de portada no compatible');path=await uploadFile('covers/'+crypto.randomUUID()+'.'+ext,blob)}
+   var payload={name:name};if(path)payload.cover_path=path;
+   var out=id?await db.from('story_collections').update(payload).eq('id',id).select('id').single():await db.from('story_collections').insert(payload).select('id').single();if(out.error)throw Error(out.error.message);id=out.data.id;collectionSaved=true;
+   var remove=rows.filter(function(s){return s.collection_id===id&&s.pinned&&!ids.includes(s.id)}).map(function(s){return s.id});
+   if(ids.length){var add=await db.from('stories').update({pinned:true,collection_id:id,collection_name:name}).in('id',ids).select('id');if(add.error||add.data.length!==ids.length)throw Error(add.error?add.error.message:'No se pudieron guardar todas las historias')}
+   if(remove.length){var un=await db.from('stories').update({pinned:false,collection_id:null,collection_name:'',collection_cover:false}).in('id',remove).select('id');if(un.error||un.data.length!==remove.length)throw Error(un.error?un.error.message:'No se pudieron quitar todas las historias')}
+   if(path&&g&&g.cover_path&&g.cover_path!==path)await db.storage.from(bucket).remove([g.cover_path]);
+   removeLayer();await load();
+  }catch(e){if(path&&!collectionSaved)await db.storage.from(bucket).remove([path]);err.textContent=(collectionSaved?'Colección guardada; revisá la selección de historias: ':'No se pudo guardar: ')+e.message;btn.disabled=false;if(collectionSaved){current=id;await load()}}
+ };
 }
 async function setCover(s){
- if(!isAdmin())return;stopPlayback();
- var ids=rows.filter(function(x){return x.pinned&&collectionKey(x)===collectionKey(s)}).map(function(x){return x.id});
+ if(!isAdmin())return;stopPlayback();var ids=rows.filter(function(x){return x.pinned&&collectionKey(x)===collectionKey(s)}).map(function(x){return x.id});
+ var c=collections.find(function(x){return x.id===s.collection_id});
  var out=await db.from('stories').update({collection_cover:false}).in('id',ids);
  if(!out.error)out=await db.from('stories').update({collection_cover:true}).eq('id',s.id);
+ if(!out.error&&c&&c.cover_path){out=await db.from('story_collections').update({cover_path:null}).eq('id',c.id);if(!out.error)await db.storage.from(bucket).remove([c.cover_path])}
  if(out.error)alert(out.error.message);removeLayer();await load();
 }
 async function togglePinned(s){
- if(!isAdmin())return;
- var out=await db.from('stories').update({pinned:!s.pinned,collection_cover:false}).eq('id',s.id);
- if(out.error){alert('No se pudo cambiar: '+out.error.message);return}
- removeLayer();await load();
+ if(!isAdmin())return;if(!s.pinned){chooseCollection(s);return}
+ var out=await db.from('stories').update({pinned:false,collection_id:null,collection_name:'',collection_cover:false}).eq('id',s.id);
+ if(out.error){alert('No se pudo cambiar: '+out.error.message);return}removeLayer();await load();
 }
 async function deleteStory(s,skipConfirm){
  if(!isAdmin())return;
@@ -231,7 +254,7 @@ function composeMarkup(editing){
 function openComposer(editing){
  if(!isAdmin()){alert('Solo el propietario puede publicar stories.');return}
  if(!window.BYAN_STORY_STUDIO){alert('El editor está cargando. Actualiza la página y prueba otra vez.');return}
- window.BYAN_STORY_STUDIO.open(editing,{db:db,isAdmin:isAdmin,collectionNames:groups.map(function(g){return g.name}),prepareMedia:prepareMedia,mount:mount,removeLayer:removeLayer,mediaURL:mediaURL,compressPhoto:compressPhoto,uploadFile:uploadFile,load:load});
+ window.BYAN_STORY_STUDIO.open(editing,{db:db,isAdmin:isAdmin,collections:collections.map(function(c){return {id:c.id,name:c.name}}),prepareMedia:prepareMedia,mount:mount,removeLayer:removeLayer,mediaURL:mediaURL,compressPhoto:compressPhoto,uploadFile:uploadFile,load:load});
 }
 async function compressPhoto(file){
  if(!file||!/^image\/(jpeg|png|webp|avif)$/.test(file.type))throw Error('Usa una foto JPG, PNG, WebP o AVIF.');
@@ -309,11 +332,11 @@ function bind(){
  if(strip)strip.addEventListener('click',function(e){var button=e.target.closest('[data-story-index]');if(button)openViewer(Number(button.dataset.storyIndex),recent)});
  strip.insertAdjacentHTML('beforebegin','<h3 class="story-group-title">Recientes · 24 horas</h3>');
  strip.insertAdjacentHTML('afterend','<h3 class="story-group-title">Colecciones destacadas</h3><div id="story-collections" class="story-collections"></div><div id="story-archive" class="cloud-owner" hidden><button class="story-button" id="story-archive-toggle">Archivo privado</button><div id="story-archive-list" hidden></div></div>');
- el('#story-collections').onclick=function(e){var b=e.target.closest('[data-collection]');if(b){var g=groups[Number(b.dataset.collection)];if(g)openViewer(0,g.items)}};
+ el('#story-collections').onclick=function(e){if(e.target.closest('[data-new-collection]')){if(isAdmin())openCollectionEditor(null);return}var edit=e.target.closest('[data-edit-collection]');if(edit){if(isAdmin())openCollectionEditor(groups[Number(edit.dataset.editCollection)]);return}var b=e.target.closest('[data-collection]');if(b){var g=groups[Number(b.dataset.collection)];if(g&&g.items.length)openViewer(0,g.items);else if(g&&isAdmin())openCollectionEditor(g)}};
  el('#story-archive-toggle').onclick=function(){if(isAdmin()){archiveOpen=!archiveOpen;draw()}};
  el('#story-archive-list').onclick=function(e){var b=e.target.closest('[data-archive-index]');if(b&&isAdmin())openViewer(Number(b.dataset.archiveIndex),archived)};
  document.addEventListener('keydown',function(e){if(!layer)return;if(e.key==='Escape')removeLayer();else if(index>=0&&e.key==='ArrowRight')showStory(index+1);else if(index>=0&&e.key==='ArrowLeft')showStory(index-1)});
- window.addEventListener('byan-auth-changed',function(){if(!isAdmin()){removeLayer();archiveOpen=false;signed.clear();rows=[];draw()}load()});
+ window.addEventListener('byan-auth-changed',function(){if(!isAdmin()){removeLayer();archiveOpen=false;signed.clear();rows=[];collections=[];draw()}load()});
  document.addEventListener('visibilitychange',function(){if(document.hidden&&audio)audio.pause();else if(!document.hidden&&audio)audio.play().catch(function(){})});
 }
 var tries=0;
