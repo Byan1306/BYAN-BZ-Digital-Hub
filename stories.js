@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var ctx,db,rows=[],active=[],index=-1,layer=null,timer=null,audio=null,photoPreview=null,locked=false,working=false;
-var bucket='byan-stories';
+var bucket='byan-stories', signed=new Map(), loadEpoch=0, refreshTimer=null, archiveOpen=false, groups=[];
 var filters={
  original:{label:'Natural',css:'none'},
  cinematico:{label:'Cine',css:'contrast(1.24) saturate(.86) brightness(.83)'},
@@ -18,28 +18,46 @@ function el(sel,base){return (base||document).querySelector(sel)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
 function isAdmin(){return !!(ctx&&ctx.getIsAdmin&&ctx.getIsAdmin())}
 function cssFilter(v){return (filters[v]||filters.original).css}
-function mediaURL(path){if(!path||!/^[a-zA-Z0-9_./-]{1,300}$/.test(path))return '';return db.storage.from(bucket).getPublicUrl(path).data.publicUrl}
+function mediaURL(path){if(!path||!/^[a-zA-Z0-9_./-]{1,300}$/.test(path))return '';return signed.get(path)||''}
 function showMsg(message){var e=el('#story-message');if(e)e.textContent=message}
 function labelDate(s){if(s.pinned)return 'Destacada';var mins=Math.max(0,Math.round((Date.now()-Date.parse(s.created_at))/60000));return mins<60?String(mins)+' min':String(Math.floor(mins/60))+' h'}
 function validActive(s){return !!s.pinned||Date.parse(s.expires_at)>Date.now()}
+function collectionKey(s){return (s.collection_name||'Destacadas').trim()||'Destacadas'}
+async function prepareMedia(paths){
+ var wanted=[...new Set(paths.filter(Boolean))];if(!wanted.length)return;
+ var out=await db.storage.from(bucket).createSignedUrls(wanted,900);
+ if(out.error)throw Error(out.error.message);
+ (out.data||[]).forEach(function(x){if(x.signedUrl)signed.set(x.path,x.signedUrl)});
+}
+function thumbMedia(s){var url=esc(mediaURL(s.image_path));return s.media_type==='video'?'<video muted playsinline preload="metadata" src="'+url+'#t=0.1"></video>':'<img loading="lazy" src="'+url+'" alt="'+esc(s.title||'Historia')+'">'}
+function tile(s,i){return '<button class="story-thumb" type="button" data-story-index="'+i+'"><span class="story-ring">'+thumbMedia(s)+'</span><span class="story-bubble-name">'+esc(s.title||'Mi historia')+'</span><span class="story-bubble-time">'+esc(labelDate(s))+(s.media_type==='video'?' · ▶':'')+'</span></button>'}
+var recent=[],archived=[];
 function draw(){
  var strip=el('#story-strip');if(!strip)return;
- active=rows.filter(validActive).sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at)});
- if(!active.length){strip.innerHTML='<div class="story-empty"><span class="story-empty-icon">✧</span><span>Todavía no hay stories publicadas. Aquí aparecerán fotos con música, efectos y recuerdos.</span></div>'}
- else{strip.innerHTML=active.map(function(s,i){return '<button class="story-thumb" type="button" data-story-index="'+i+'" aria-label="Ver story '+esc(s.title||'de BYAN_BZ')+'"><span class="story-ring"><img loading="lazy" src="'+esc(mediaURL(s.image_path))+'" alt="'+esc(s.title||'Story')+'"></span><span class="story-bubble-name">'+esc(s.title||'Mi story')+'</span><span class="story-bubble-time">'+esc(labelDate(s))+'</span></button>'}).join('')}
- var pending=rows.filter(function(s){return !validActive(s)});
- var clean=el('#story-clean-btn');if(clean)clean.hidden=!isAdmin()||!pending.length;
+ recent=rows.filter(function(s){return Date.parse(s.expires_at)>Date.now()}).sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at)});
+ archived=isAdmin()?rows.filter(function(s){return !validActive(s)}):[];
+ var map=new Map();rows.filter(function(s){return s.pinned}).forEach(function(s){var k=collectionKey(s);if(!map.has(k))map.set(k,[]);map.get(k).push(s)});
+ groups=[...map].map(function(pair){var items=pair[1].sort(function(a,b){return Date.parse(a.created_at)-Date.parse(b.created_at)});return {name:pair[0],items:items,cover:items.find(function(s){return s.collection_cover})||items[items.length-1]}});
+ strip.innerHTML=recent.length?recent.map(tile).join(''):'<div class="story-empty">No hay historias de las últimas 24 horas.</div>';
+ var section=el('#story-collections');section.innerHTML=groups.length?groups.map(function(g,i){return '<button class="story-collection" data-collection="'+i+'"><span class="collection-cover">'+thumbMedia(g.cover)+'</span><strong>'+esc(g.name)+'</strong><small>'+g.items.length+' historias</small></button>'}).join(''):'<p class="story-note">Todavía no hay colecciones destacadas.</p>';
+ var arch=el('#story-archive');arch.hidden=!isAdmin();el('#story-archive-toggle').textContent=(archiveOpen?'Cerrar archivo':'Archivo privado')+' · '+archived.length;
+ el('#story-archive-list').hidden=!archiveOpen||!isAdmin();el('#story-archive-list').innerHTML=archiveOpen&&isAdmin()?(archived.length?archived.map(function(s,i){return '<button class="story-archive-item" data-archive-index="'+i+'">'+thumbMedia(s)+'<span>'+esc(s.title||'Historia')+'<small>'+new Date(s.created_at).toLocaleDateString()+'</small></span></button>'}).join(''):'<p class="story-note">No hay historias vencidas.</p>'):'';
+ var clean=el('#story-clean-btn');if(clean)clean.hidden=!isAdmin()||!archived.length;
  var add=el('#story-new-btn');if(add)add.hidden=!isAdmin();
 }
 async function load(){
- if(!db)return;
- var out=await db.from('stories').select('*').order('created_at',{ascending:false}).limit(100);
- if(out.error){showMsg('No se pudieron cargar las stories: '+out.error.message);return}
- rows=out.data||[];draw();showMsg('');
+ if(!db)return;var epoch=++loadEpoch, owner=isAdmin();
+ var out=await db.from('stories').select('*').order('created_at',{ascending:false}).limit(1000);
+ if(epoch!==loadEpoch)return;
+ if(out.error){showMsg('No se pudieron cargar las historias: '+out.error.message);return}
+ var next=out.data||[];if(!owner)next=next.filter(validActive);
+ try{await prepareMedia(next.flatMap(function(s){return [s.image_path,s.music_path]}))}catch(e){showMsg('No se pudo cargar el contenido multimedia: '+e.message);return}
+ if(epoch!==loadEpoch)return;rows=next;draw();showMsg('');
+ clearTimeout(refreshTimer);refreshTimer=setTimeout(load,240000);
 }
 function stopPlayback(){
  if(timer){clearTimeout(timer);timer=null}
- if(audio){audio.pause();audio.src='';audio=null}
+ if(audio){audio.pause();audio.src='';audio=null}var video=layer&&el('#story-main-video',layer);if(video){video.pause();video.removeAttribute('src');video.load()}
 }
 function removeLayer(){
  if(window.BYAN_STORY_STUDIO)window.BYAN_STORY_STUDIO.cleanup();
@@ -56,20 +74,20 @@ function mount(className,markup){
 }
 function viewerMarkup(){
  return '<div class="story-dialog story-viewer" id="story-viewer">'
- +'<div class="story-backdrop"><img class="story-photo" id="story-main-photo" alt="Story de BYAN_BZ"><div class="story-shade"></div></div>'
+ +'<div class="story-backdrop"><img class="story-photo" id="story-main-photo" alt="Story de BYAN_BZ"><video class="story-photo" id="story-main-video" playsinline preload="metadata" hidden></video><div class="story-shade"></div></div>'
  +'<div class="story-lyrics karaoke" id="story-view-lyrics" aria-live="off"></div><div class="story-textoverlay bottom" id="story-view-caption"></div><div class="story-emoji" id="story-view-emoji"></div>'
  +'<div class="story-vtop"><div class="story-bars" id="story-bars"></div><div class="story-vheader"><div class="story-avatar">BZ</div><div><strong>BYAN_BZ</strong><small id="story-view-time"></small></div><div class="spacer"></div><button type="button" class="story-icon-btn" id="story-mute" title="Silenciar música" aria-label="Silenciar música">♫</button><button type="button" class="story-icon-btn" id="story-close" aria-label="Cerrar">×</button></div></div>'
  +'<div class="story-controls"><button type="button" class="story-tap" id="story-prev" aria-label="Story anterior"></button><button type="button" class="story-tap" id="story-next" aria-label="Siguiente story"></button></div>'
  +'<div class="story-license-credit" id="story-credit"></div><div class="story-vfooter"><div class="story-sound-label" id="story-song"></div><div class="story-admin-actions" id="story-admin-actions"></div></div>'
  +'</div>';
 }
-function openViewer(i){
- if(!active.length)return;
+function openViewer(i,list){
+ active=list||recent;if(!active.length)return;
  mount('viewer',viewerMarkup());
  el('#story-close').onclick=removeLayer;
  el('#story-prev').onclick=function(){showStory(index-1)};
  el('#story-next').onclick=function(){showStory(index+1)};
- el('#story-mute').onclick=function(){if(!audio)return;if(audio.paused){audio.muted=false;audio.play().then(function(){el('#story-mute').textContent='♫'}).catch(function(){el('#story-song').textContent='No se pudo reproducir esta canción.'});return}audio.muted=!audio.muted;el('#story-mute').textContent=audio.muted?'♪':'♫'};
+ el('#story-mute').onclick=function(){if(!audio){var v=el('#story-main-video');if(v&&!v.hidden){v.muted=!v.muted;el('#story-mute').textContent=v.muted?'♪':'♫'}return}if(audio.paused){audio.muted=false;audio.play().then(function(){el('#story-mute').textContent='♫'}).catch(function(){el('#story-song').textContent='No se pudo reproducir esta canción.'});return}audio.muted=!audio.muted;el('#story-mute').textContent=audio.muted?'♪':'♫'};
  var startX=0;layer.addEventListener('touchstart',function(e){startX=e.touches[0].clientX},{passive:true});
  layer.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>70)showStory(index+(dx<0?1:-1))},{passive:true});
  showStory(i);
@@ -90,8 +108,8 @@ function showStory(i){
  stopPlayback();index=i;var s=active[i];
  var seconds=Math.min(3600,Math.max(5,Number(s.duration_seconds||8)));
  el('#story-bars').innerHTML=active.map(function(v,j){return '<span class="'+(j<i?'done':j===i?'playing':'')+'" style="--story-duration:'+seconds+'s"><i></i></span>'}).join('');
- var p=el('#story-main-photo');
- p.src=mediaURL(s.image_path);
+ var isVideo=s.media_type==='video',img=el('#story-main-photo'),vid=el('#story-main-video');img.hidden=isVideo;vid.hidden=!isVideo;var p=isVideo?vid:img;
+ p.src=mediaURL(s.image_path);if(isVideo){vid.muted=!!(s.music_path||s.music_track_id||s.music_external_url);vid.play().catch(function(){vid.muted=true;vid.play().catch(function(){})});vid.onended=function(){if(index===i)showStory(i+1)}}
  p.style.filter=cssFilter(s.image_filter);
  p.style.objectFit=s.photo_fit==='contain'?'contain':'cover';
  p.style.objectPosition=(Number(s.photo_x==null?50:s.photo_x)||0)+'% '+(Number(s.photo_y==null?50:s.photo_y)||0)+'%';
@@ -118,11 +136,11 @@ function showStory(i){
    try{var licenseUrl=new URL(s.music_license_url||'');if(licenseUrl.protocol==='https:'){var licenseLink=document.createElement('a');licenseLink.href=licenseUrl.href;licenseLink.target='_blank';licenseLink.rel='noopener noreferrer';licenseLink.textContent=' · Licencia ↗';credit.appendChild(licenseLink)}}catch(err){}
  }else{credit.style.display='none'}
  var controls=el('#story-admin-actions');
- controls.innerHTML=isAdmin()?'<button type="button" id="story-edit">✎ Editar</button><button type="button" id="story-highlight">'+(s.pinned?'☆ Quitar destacada':'★ Destacar')+'</button><button type="button" id="story-delete">Eliminar</button>':'';
+ controls.innerHTML=isAdmin()?'<button type="button" id="story-edit">✎ Editar</button><button type="button" id="story-highlight">'+(s.pinned?'☆ Quitar destacada':'★ Destacar')+'</button><button type="button" id="story-folder">Carpeta</button>'+(s.pinned?'<button type="button" id="story-cover">Usar de portada</button>':'')+'<button type="button" id="story-delete">Eliminar</button>':'';
  if(isAdmin()){
    el('#story-edit').onclick=function(){openComposer(s)};
    el('#story-delete').onclick=function(){deleteStory(s)};
-   el('#story-highlight').onclick=function(){togglePinned(s)};
+   el('#story-highlight').onclick=function(){togglePinned(s)};el('#story-folder').onclick=function(){chooseCollection(s)};if(s.pinned)el('#story-cover').onclick=function(){setCover(s)};
  }
  var audioSrc='';
  if(s.music_source==='audius'&&s.music_track_id&&/^[A-Za-z0-9_-]{2,100}$/.test(s.music_track_id))
@@ -148,9 +166,23 @@ function showStory(i){
  }
  timer=setTimeout(function(){if(layer&&index===i)showStory(i+1)},seconds*1000);
 }
+async function chooseCollection(s){
+ if(!isAdmin())return;stopPlayback();var names=groups.map(function(g){return g.name});
+ var name=prompt('Nombre de la colección (existentes: '+(names.join(', ')||'ninguna')+').',s.collection_name||'');
+ if(name===null){removeLayer();return}name=name.trim().slice(0,72);if(!name){removeLayer();return}
+ var out=await db.from('stories').update({pinned:true,collection_name:name,collection_cover:false}).eq('id',s.id);
+ if(out.error){alert(out.error.message);removeLayer();return}removeLayer();await load();
+}
+async function setCover(s){
+ if(!isAdmin())return;stopPlayback();
+ var ids=rows.filter(function(x){return x.pinned&&collectionKey(x)===collectionKey(s)}).map(function(x){return x.id});
+ var out=await db.from('stories').update({collection_cover:false}).in('id',ids);
+ if(!out.error)out=await db.from('stories').update({collection_cover:true}).eq('id',s.id);
+ if(out.error)alert(out.error.message);removeLayer();await load();
+}
 async function togglePinned(s){
  if(!isAdmin())return;
- var out=await db.from('stories').update({pinned:!s.pinned}).eq('id',s.id);
+ var out=await db.from('stories').update({pinned:!s.pinned,collection_cover:false}).eq('id',s.id);
  if(out.error){alert('No se pudo cambiar: '+out.error.message);return}
  removeLayer();await load();
 }
@@ -164,7 +196,7 @@ async function deleteStory(s,skipConfirm){
  removeLayer();await load();
 }
 async function cleanExpired(){
- var expired=rows.filter(function(s){return !validActive(s)});
+ if(!isAdmin())return;var expired=rows.filter(function(s){return !validActive(s)});
  if(!expired.length)return;
  if(!confirm('¿Eliminar '+expired.length+' stories vencidas y sus fotos y música?'))return;
  for(var i=0;i<expired.length;i++){
@@ -199,7 +231,7 @@ function composeMarkup(editing){
 function openComposer(editing){
  if(!isAdmin()){alert('Solo el propietario puede publicar stories.');return}
  if(!window.BYAN_STORY_STUDIO){alert('El editor está cargando. Actualiza la página y prueba otra vez.');return}
- window.BYAN_STORY_STUDIO.open(editing,{db:db,isAdmin:function(){return isAdmin},mount:mount,removeLayer:removeLayer,mediaURL:mediaURL,compressPhoto:compressPhoto,uploadFile:uploadFile,load:load});
+ window.BYAN_STORY_STUDIO.open(editing,{db:db,isAdmin:isAdmin,collectionNames:groups.map(function(g){return g.name}),prepareMedia:prepareMedia,mount:mount,removeLayer:removeLayer,mediaURL:mediaURL,compressPhoto:compressPhoto,uploadFile:uploadFile,load:load});
 }
 async function compressPhoto(file){
  if(!file||!/^image\/(jpeg|png|webp|avif)$/.test(file.type))throw Error('Usa una foto JPG, PNG, WebP o AVIF.');
@@ -217,7 +249,7 @@ async function compressPhoto(file){
 async function uploadFile(path,file){
  var out=await db.storage.from(bucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
  if(out.error)throw Error(out.error.message);
- return path;
+ await prepareMedia([path]);return path;
 }
 async function submitStory(editing,filterName){
  if(working)return;
@@ -274,9 +306,14 @@ function bind(){
  var add=el('#story-new-btn'),clean=el('#story-clean-btn'),strip=el('#story-strip');
  if(add)add.onclick=function(){openComposer(null)};
  if(clean)clean.onclick=cleanExpired;
- if(strip)strip.addEventListener('click',function(e){var button=e.target.closest('[data-story-index]');if(button)openViewer(Number(button.dataset.storyIndex))});
+ if(strip)strip.addEventListener('click',function(e){var button=e.target.closest('[data-story-index]');if(button)openViewer(Number(button.dataset.storyIndex),recent)});
+ strip.insertAdjacentHTML('beforebegin','<h3 class="story-group-title">Recientes · 24 horas</h3>');
+ strip.insertAdjacentHTML('afterend','<h3 class="story-group-title">Colecciones destacadas</h3><div id="story-collections" class="story-collections"></div><div id="story-archive" class="cloud-owner" hidden><button class="story-button" id="story-archive-toggle">Archivo privado</button><div id="story-archive-list" hidden></div></div>');
+ el('#story-collections').onclick=function(e){var b=e.target.closest('[data-collection]');if(b){var g=groups[Number(b.dataset.collection)];if(g)openViewer(0,g.items)}};
+ el('#story-archive-toggle').onclick=function(){if(isAdmin()){archiveOpen=!archiveOpen;draw()}};
+ el('#story-archive-list').onclick=function(e){var b=e.target.closest('[data-archive-index]');if(b&&isAdmin())openViewer(Number(b.dataset.archiveIndex),archived)};
  document.addEventListener('keydown',function(e){if(!layer)return;if(e.key==='Escape')removeLayer();else if(index>=0&&e.key==='ArrowRight')showStory(index+1);else if(index>=0&&e.key==='ArrowLeft')showStory(index-1)});
- window.addEventListener('byan-auth-changed',function(){load()});
+ window.addEventListener('byan-auth-changed',function(){if(!isAdmin()){removeLayer();archiveOpen=false;signed.clear();rows=[];draw()}load()});
  document.addEventListener('visibilitychange',function(){if(document.hidden&&audio)audio.pause();else if(!document.hidden&&audio)audio.play().catch(function(){})});
 }
 var tries=0;
