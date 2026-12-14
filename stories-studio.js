@@ -18,7 +18,7 @@ function appleEmbedURL(t){try{if(!t||!t.link)return '';var u=new URL(t.link);if(
 function cleanup(){if(searchTimer){clearTimeout(searchTimer);searchTimer=null}if(searchAbort){searchAbort.abort();searchAbort=null}stopAudio();if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
 function stopAudio(){if(listenAudio){listenAudio.pause();listenAudio.removeAttribute('src');listenAudio.load();listenAudio=null}listenEndsAt=0}
 function markup(){
- return '<div class="story-dialog story-studio" id="studio-root">'
+ return '<style>.studio-wave-editor{background:#15151d;border:1px solid #ffffff0c;border-radius:16px;padding:15px;margin-top:12px}.studio-wave-range{text-align:center;font-size:24px;font-weight:750;color:#f2f2f5;margin:12px 0 3px;font-variant-numeric:tabular-nums}.studio-wave-caption{text-align:center;font-size:12px;color:#a7a7b5;margin-bottom:16px}.studio-wave-svg{display:block;width:100%;height:clamp(90px,18vw,150px)}.studio-wave-editor input[type=range]{width:100%;accent-color:#d5fa47;cursor:pointer}.studio-wave-editor .studio-time-labels{display:flex;justify-content:space-between;color:#b8b8c6;font-size:12px;margin:4px 0 12px}.studio-duration-heading{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:12px;font-size:14px}.studio-duration-heading b{color:#d5fa47}.studio-wave-note{font-size:11px;color:#a1a1b2}</style><div class="story-dialog story-studio" id="studio-root">'
  +'<div class="studio-left"><div class="studio-top"><button type="button" class="studio-ghost" id="studio-cancel">← Cancelar</button><strong>BYAN_BZ · STORY</strong><button type="button" class="studio-publish" id="studio-publish">Publicar</button></div>'
  +'<div class="studio-canvas" id="studio-canvas"><div class="studio-placeholder" id="studio-photo-placeholder"><span>✦</span>Selecciona una fotografía<br>para comenzar tu story</div><img id="studio-preview" alt="Vista previa de la story"><video id="studio-video-preview" muted playsinline loop hidden></video><div class="story-lyrics karaoke" id="studio-lyrics-preview"></div><div class="story-textoverlay bottom" id="studio-caption-preview"></div><div class="story-emoji" id="studio-emoji-preview"></div><div class="studio-crop-hint" id="studio-drag-hint" hidden>Arrastra la foto para ajustar el encuadre</div></div></div>'
  +'<div class="studio-right"><nav class="studio-tools" aria-label="Herramientas de Stories">'
@@ -71,7 +71,7 @@ function setPanel(panel){
  if(panel==='filters')html=filtersPanel();
  if(panel==='options')html=optionsPanel();
  $('#studio-panel-body').innerHTML=html||'';
- if(panel==='music'){paintResults();showApplePreview();if(S.catalog==='all'&&!S.libraryLoaded){S.libraryLoaded=true;loadLibrary()}else if(S.catalog==='library')loadLibrary();}
+ if(panel==='music'){paintResults();showApplePreview();loadWave();if(S.catalog==='all'&&!S.libraryLoaded){S.libraryLoaded=true;loadLibrary()}else if(S.catalog==='library')loadLibrary();}
 }
 function photoPanel(){
  return '<div class="studio-panel"><h3>Encuadre de foto</h3><p class="studio-sub">Como en las Stories: elige cómo llenar el marco y arrastra la foto para recolocarla.</p>'
@@ -187,10 +187,10 @@ function selectedMarkup(){
  if(!S.selected)return '<div class="studio-message">Ninguna canción seleccionada. Puedes publicar la foto sin música.</div>';
  var t=S.selected;
  var dur=t.duration||null;
- var maxStart=dur?Math.max(0,dur-5):600;
+ var maxStart=dur?Math.max(0,dur-S.clip):600;
  S.start=fns.clamp(S.start,0,maxStart);
- var maxClip=Math.max(5,Math.min(120,dur?dur-S.start:120));
- S.clip=fns.clamp(S.clip,5,maxClip);
+ var maxClip=Math.max(5,Math.min(120,dur||120));
+ S.clip=fns.clamp(S.clip,5,maxClip); maxStart=dur?Math.max(0,dur-S.clip):600; S.start=fns.clamp(S.start,0,maxStart);
  var openLic=t.source==='openverse';
  var licenseLine=openLic?'<div class="studio-search-hint"><strong>Licencia declarada: '+fns.esc(t.license.toUpperCase())+'</strong>'
   +'<div class="studio-note">Crédito: '+fns.esc(t.attribution||t.artist+' — '+t.title)+'</div>'
@@ -207,14 +207,13 @@ function selectedMarkup(){
  +'<div class="studio-mode"><button type="button" data-studio-mode="full" class="'+(S.mode==='full'?'active':'')+'">Toda la canción</button>'
  +'<button type="button" data-studio-mode="clip" class="'+(S.mode==='clip'?'active':'')+'">Elegir segundos</button></div>'
  +'<div class="studio-timeline">'
- +(S.mode==='clip'?'<div class="studio-time-labels"><span>Inicio <b id="studio-start-label" class="studio-time-value">'+fns.minutes(S.start)+'</b></span>'
- +'<span>Duración <b id="studio-clip-label" class="studio-time-value">'+S.clip+' s</b></span></div>'
- +'<input type="range" id="studio-start" min="0" max="'+maxStart+'" step="1" value="'+S.start+'">'
- +'<label>Segundos del fragmento (5–120)<input type="range" id="studio-clip" min="5" max="'+maxClip+'" step="1" value="'+S.clip+'"></label>'
- +'<span class="studio-note">Se escuchará desde '+fns.minutes(S.start)+' hasta '+fns.minutes(S.start+S.clip)+'.</span>'
- :'<div class="studio-time-labels"><span>Reproducción completa</span><span class="studio-time-value">'+(dur?fns.minutes(dur):'Sin duración')+'</span></div>'
+ +(S.mode==='clip'?'<div class="studio-wave-editor"><div id="studio-wave-range" class="studio-wave-range">'+fns.minutes(S.start)+' – '+fns.minutes(S.start+S.clip)+'</div><div class="studio-wave-caption">Fragmento seleccionado</div><svg id="studio-wave" class="studio-wave-svg" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">'+waveGraphic()+'</svg><input aria-label="Inicio del fragmento" type="range" id="studio-start" min="0" max="'+maxStart+'" step="1" value="'+S.start+'"><div class="studio-time-labels"><span>0:00</span><span>'+(dur?fns.minutes(dur):'Duración por confirmar')+'</span></div><div class="studio-duration-heading"><span>Duración del fragmento</span><b id="studio-clip-label">'+S.clip+' segundos</b></div><input aria-label="Duración del fragmento" type="range" id="studio-clip" min="5" max="'+maxClip+'" step="1" value="'+S.clip+'"><div class="studio-time-labels"><span>5 s</span><span>'+maxClip+' s</span></div><small class="studio-wave-note">'+(S.wavePeaks?'Forma de onda real':'Línea de tiempo · onda no disponible todavía')+'</small></div>'
+  :'<div class="studio-time-labels"><span>Reproducción completa</span><span class="studio-time-value">'+(dur?fns.minutes(dur):'Sin duración')+'</span></div>'
  +'<p class="studio-note">La story seguirá visible mientras se reproduce la canción (hasta 60 minutos).</p>')+'</div></div>';
 }
+function waveGraphic(){var total=Math.max(1,Number(S.selected&&S.selected.duration)||S.start+S.clip,S.start+S.clip),x=4+312*S.start/total,w=312*S.clip/total,peaks=S.wavePeaks,html='<rect x="'+x+'" y="3" width="'+w+'" height="84" rx="5" fill="#d5fa471a" stroke="#d5fa47" stroke-width="1.8"/>';for(var i=0;i<76;i++){var px=6+i*308/75,h=peaks?Math.max(3,72*peaks[i]):8;html+='<rect x="'+px+'" y="'+(45-h/2)+'" width="2.6" height="'+h+'" rx="1.3" fill="'+(px>=x&&px<=x+w?'#d5fa47':'#777789')+'"/>'}return html}
+function refreshWave(){var d=Number(S.selected&&S.selected.duration)||0;S.clip=fns.clamp(S.clip,5,Math.max(5,Math.min(120,d||120)));S.start=fns.clamp(S.start,0,d?Math.max(0,d-S.clip):600);var a=$('#studio-start'),b=$('#studio-clip-label'),range=$('#studio-wave-range'),svg=$('#studio-wave');if(a){a.max=d?Math.max(0,d-S.clip):600;a.value=S.start}if(b)b.textContent=S.clip+' segundos';if(range)range.textContent=fns.minutes(S.start)+' – '+fns.minutes(S.start+S.clip);if(svg)svg.innerHTML=waveGraphic()}
+async function loadWave(){if(!S||!S.selected||S.waveTrack===S.selected)return;var st=S,track=S.selected;st.waveTrack=track;st.wavePeaks=null;var src=fns.url(track);if(!src)return;var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},15000),ctx;try{var res=await fetch(src,{signal:ctrl.signal});if(!res.ok||!res.body)throw Error('Audio no disponible');var reader=res.body.getReader(),parts=[],size=0;while(true){var next=await reader.read();if(next.done)break;size+=next.value.length;if(size>12582912){await reader.cancel();throw Error('Audio grande')}parts.push(next.value)}var bytes=new Uint8Array(size),at=0;parts.forEach(function(p){bytes.set(p,at);at+=p.length});var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();var audio=await ctx.decodeAudioData(bytes.buffer),data=audio.getChannelData(0),peaks=[];for(var i=0;i<76;i++){var lo=Math.floor(i*data.length/76),hi=Math.floor((i+1)*data.length/76),peak=0;for(var j=lo;j<hi;j+=Math.max(1,Math.floor((hi-lo)/2000)))peak=Math.max(peak,Math.abs(data[j]));peaks.push(peak)}var norm=Math.max(.01,...peaks);if(S!==st||S.selected!==track)return;S.wavePeaks=peaks.map(function(p){return p/norm});if(!track.duration)track.duration=Math.floor(audio.duration);updateSelectionMarkup()}catch(e){}finally{clearTimeout(timer);if(ctx)ctx.close().catch(function(){})}}
 function updateSelectionMarkup(){
  var box=$('#studio-selected-box');if(box)box.innerHTML=selectedMarkup();
 }
@@ -483,7 +482,7 @@ function setSource(source){
 function onSongSelected(i){
  var t=S.searchTerm.trim().length>=2?S.results[i]:S.library[i];if(!t)return;
  if(t.source==='popular'){S.selected=null;S.applePreview=t;S.licenseTarget=t;stopAudio();setPanel('music');return}
- S.selected=t;S.applePreview=null;S.licenseTarget=null;S.start=0;S.clip=Math.min(15,Math.max(5,t.duration||15));S.mode='clip';S.licenseConfirmed=false;stopAudio();setPanel('music');
+ S.selected=t;S.wavePeaks=null;S.waveTrack=null;S.applePreview=null;S.licenseTarget=null;S.start=0;S.clip=Math.min(15,Math.max(5,t.duration||15));S.mode='clip';S.licenseConfirmed=false;stopAudio();setPanel('music');
 }
 function listen(){
  if(!S||!S.selected)return;
@@ -624,8 +623,8 @@ function attachEvents(){
    else {S.loading=true;paintResults();searchTimer=setTimeout(searchAllMusic,480)}
    return;
   }
-  if(t.id==='studio-start'){S.start=fns.clamp(t.value,0,7200);stopAudio();var label=$('#studio-start-label');if(label)label.textContent=fns.minutes(S.start);return}
-  if(t.id==='studio-clip'){S.clip=fns.clamp(t.value,5,120);stopAudio();var label=$('#studio-clip-label');if(label)label.textContent=S.clip+' s';return}
+  if(t.id==='studio-start'){S.start=Number(t.value);stopAudio();refreshWave();return}
+  if(t.id==='studio-clip'){S.clip=Number(t.value);stopAudio();refreshWave();return}
  });
  root.addEventListener('change',function(e){
    var t=e.target;if(t.id==='studio-photo-file'){setPhoto(t.files[0])}if(t.id==='studio-start'||t.id==='studio-clip'){updateSelectionMarkup()}
