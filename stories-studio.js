@@ -18,17 +18,11 @@ function appleEmbedURL(t){try{if(!t||!t.link)return '';var u=new URL(t.link);if(
 function cleanup(){if(searchTimer){clearTimeout(searchTimer);searchTimer=null}if(searchAbort){searchAbort.abort();searchAbort=null}stopAudio();if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
 function stopAudio(){if(listenAudio){listenAudio.pause();listenAudio.removeAttribute('src');listenAudio.load();listenAudio=null}listenEndsAt=0}
 function markup(){
- return '<style>.studio-wave-editor{background:#15151d;border:1px solid #ffffff0c;border-radius:16px;padding:15px;margin-top:12px}.studio-wave-range{text-align:center;font-size:24px;font-weight:750;color:#f2f2f5;margin:12px 0 3px;font-variant-numeric:tabular-nums}.studio-wave-caption{text-align:center;font-size:12px;color:#a7a7b5;margin-bottom:16px}.studio-wave-svg{display:block;width:100%;height:clamp(90px,18vw,150px)}.studio-wave-editor input[type=range]{width:100%;accent-color:#d5fa47;cursor:pointer}.studio-wave-editor .studio-time-labels{display:flex;justify-content:space-between;color:#b8b8c6;font-size:12px;margin:4px 0 12px}.studio-duration-heading{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:12px;font-size:14px}.studio-duration-heading b{color:#d5fa47}.studio-wave-note{font-size:11px;color:#a1a1b2}</style><div class="story-dialog story-studio" id="studio-root">'
+ return '<style>.studio-wave-editor{background:#15151d;border:1px solid #ffffff0c;border-radius:16px;padding:15px;margin-top:12px}.studio-wave-range{text-align:center;font-size:24px;font-weight:750;color:#f2f2f5;margin:12px 0 3px;font-variant-numeric:tabular-nums}.studio-wave-caption{text-align:center;font-size:12px;color:#a7a7b5;margin-bottom:16px}.studio-wave-svg{display:block;width:100%;height:clamp(90px,18vw,150px)}.studio-wave-editor input[type=range]{width:100%;accent-color:#d5fa47;cursor:pointer}.studio-wave-editor .studio-time-labels{display:flex;justify-content:space-between;color:#b8b8c6;font-size:12px;margin:4px 0 12px}.studio-duration-heading{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:12px;font-size:14px}.studio-duration-heading b{color:#d5fa47}.studio-wave-note{font-size:11px;color:#a1a1b2}.studio-music-title{font-size:18px;font-weight:700;margin:0 0 16px;color:#f4f3ff}.studio-compact-media{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;flex-wrap:wrap}.studio-file-label{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;margin:0!important}.studio-file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.studio-compact-media select{max-width:48%;font-size:12px}.studio-music-only #studio-results[hidden]{display:none!important}.studio-music-only #studio-selected-box:empty{display:none}.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-uploads,.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-licensed-music-extra{display:none}</style><div class="story-dialog story-studio" id="studio-root">'
  +'<div class="studio-left"><div class="studio-top"><button type="button" class="studio-ghost" id="studio-cancel">← Cancelar</button><strong>BYAN_BZ · STORY</strong><button type="button" class="studio-publish" id="studio-publish">Publicar</button></div>'
+ +'<div class="studio-compact-media"><label class="studio-action secondary studio-file-label">＋ Foto o video<input id="studio-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"></label><select id="studio-collection" aria-label="Guardar en colección"><option value="">Solo 24 horas</option></select></div>'
  +'<div class="studio-canvas" id="studio-canvas"><div class="studio-placeholder" id="studio-photo-placeholder"><span>✦</span>Selecciona una fotografía<br>para comenzar tu story</div><img id="studio-preview" alt="Vista previa de la story"><video id="studio-video-preview" muted playsinline loop hidden></video><div class="story-lyrics karaoke" id="studio-lyrics-preview"></div><div class="story-textoverlay bottom" id="studio-caption-preview"></div><div class="story-emoji" id="studio-emoji-preview"></div><div class="studio-crop-hint" id="studio-drag-hint" hidden>Arrastra la foto para ajustar el encuadre</div></div></div>'
- +'<div class="studio-right"><nav class="studio-tools" aria-label="Herramientas de Stories">'
- +'<button type="button" class="studio-tab" data-studio-panel="photo"><span class="studio-tab-icon">◱</span> Foto</button>'
- +'<button type="button" class="studio-tab" data-studio-panel="music"><span class="studio-tab-icon">♫</span> Música</button>'
-  +'<button type="button" class="studio-tab" data-studio-panel="text"><span class="studio-tab-icon">Aa</span> Texto</button>'
- +'<button type="button" class="studio-tab" data-studio-panel="lyrics"><span class="studio-tab-icon">♬</span> Letras</button>'
- +'<button type="button" class="studio-tab" data-studio-panel="filters"><span class="studio-tab-icon">✦</span> Filtros</button>'
- +'<button type="button" class="studio-tab" data-studio-panel="options"><span class="studio-tab-icon">⚙</span> Más</button>'
- +'</nav><div class="studio-body"><div class="studio-status" id="studio-status" role="status"></div><div id="studio-panel-body"></div><p class="studio-error" id="studio-error" aria-live="polite"></p></div></div></div>';
+ +'<div class="studio-right"><div class="studio-body"><div class="studio-status" id="studio-status" role="status"></div><div id="studio-panel-body"></div><p class="studio-error" id="studio-error" aria-live="polite"></p></div></div></div>';
 }
 function initStoryState(editing){
  return {
@@ -142,11 +136,10 @@ function optionsPanel(){
 }
 
 function musicPanel(){
- return '<div class="studio-panel"><h3>Elige tu música ♫</h3>'
- +'<p class="studio-sub">Busca títulos, artistas o géneros en un solo lugar.</p>'
- +'<label class="studio-music-query"><input autocomplete="off" type="search" id="studio-search" placeholder="Buscar cualquier canción o artista…" value="'+fns.esc(S.searchTerm)+'"></label>'
- +'<div class="studio-results" id="studio-results"></div><div id="studio-apple-preview"></div>'
- +'<div id="studio-license-panel">'+licensePanel()+'</div><div id="studio-selected-box">'+selectedMarkup()+'</div>'
+ return '<div class="studio-panel studio-music-only"><div class="studio-music-title">♫ Agregar música</div>'
+ 
+ +(!S.selected?'<label class="studio-music-query"><input autocomplete="off" type="search" id="studio-search" placeholder="Buscar canción o artista…" value="'+fns.esc(S.searchTerm)+'"></label>':'')
+ +'<div id="studio-selected-box">'+selectedMarkup()+'</div><div class="studio-results" id="studio-results"'+(S.selected?' hidden':'')+'></div><div id="studio-apple-preview"></div><div id="studio-license-panel">'+licensePanel()+'</div>'
  +'<details class="studio-uploads"><summary>＋ Añadir un audio a Mis canciones</summary><div>'
  +'<label>MP3, WAV, OGG o M4A (máximo 12 MB)<input type="file" id="studio-upload-audio" accept=".mp3,.ogg,.wav,.m4a,audio/mpeg,audio/mp4,audio/ogg,audio/wav"></label>'
  +'<label>Título<input id="studio-upload-title" placeholder="Nombre de la canción"></label>'
@@ -157,7 +150,7 @@ function musicPanel(){
  +'<button class="studio-action" id="studio-upload-track" type="button">Guardar en mi biblioteca</button></div></details>'
  +'<details class="studio-licensed-music-extra"><summary>Explorar música gratuita</summary><p>Verifica las condiciones originales antes de subir una grabación.</p>'
  +'<div class="studio-import-links"><button class="studio-action secondary" id="studio-pixabay-music" type="button">Pixabay Music ↗</button><button class="studio-action secondary" id="studio-mixkit-music" type="button">Mixkit ↗</button></div></details>'
- +'<p class="studio-copyright">El buscador reúne canciones de distintas fuentes. Seleccionar una pista muestra las opciones posibles; encontrarla no concede derechos de publicación.</p></div>';
+ +'</div>';
 }
 function licenseRequestText(t){
  var track=(t&&t.title||'').trim(),artist=(t&&t.artist||'').trim();
@@ -184,7 +177,7 @@ function licensePanel(){
 function updateLicensePanel(){var box=$('#studio-license-panel');if(box)box.innerHTML=licensePanel()}
 
 function selectedMarkup(){
- if(!S.selected)return '<div class="studio-message">Ninguna canción seleccionada. Puedes publicar la foto sin música.</div>';
+ if(!S.selected)return '';
  var t=S.selected;
  var dur=t.duration||null;
  var maxStart=dur?Math.max(0,dur-S.clip):600;
@@ -200,7 +193,7 @@ function selectedMarkup(){
   t.source==='audius'?'<div class="studio-search-hint"><strong>Permisos por verificar · Audius</strong><p class="studio-note">Que se pueda escuchar no significa que esté autorizada para usarla en una Story. Comprueba los derechos y la licencia de la grabación.</p><label class="studio-check"><input type="checkbox" id="studio-license-confirm"'+(S.licenseConfirmed?' checked':'')+'> Confirmo que esta canción puede acompañar mi Story.</label></div>':'';
  var trackLink=t.source==='audius'?safeLink(t.link):t.source==='openverse'?safeHTTPS(t.link):'';
  return '<div class="studio-track-selected"><div class="studio-flex"><div style="min-width:0"><strong>♫ '+fns.esc(t.title)+'</strong><small>'+fns.esc(t.artist||'Artista')+' · '+(dur?fns.minutes(dur):'Duración sin confirmar')+'</small></div>'
- +'<button class="studio-ghost" id="studio-clear-song" type="button" title="Quitar canción">✕</button></div>'
+ +'<button class="studio-ghost" id="studio-clear-song" type="button" title="Cambiar canción">Cambiar</button></div>'
  +'<div class="studio-preview-controls"><button id="studio-listen" class="studio-action secondary" type="button">▶ Escuchar</button>'
  +(trackLink?'<a href="'+fns.esc(trackLink)+'" target="_blank" rel="noopener noreferrer" class="studio-note">Ver fuente original ↗</a>':'')+'</div>'
  +licenseLine
@@ -246,13 +239,13 @@ function paintResults(){
  if(S.loading){renderSearchMessage('Buscando canciones…');return}
  var q=S.searchTerm.trim(),list=q.length>=2?(S.results||[]):(S.library||[]).slice(0,12);
  if(q.length<2){
-  box.innerHTML='<div class="studio-message">¿Qué canción quieres encontrar?</div><div class="studio-suggest">'
+  box.innerHTML='<div class="studio-suggest">'
     +['Shock The World','Bad Bunny','Karol G','electronic','piano'].map(function(t){return '<button type="button" data-studio-suggest="'+fns.esc(t)+'">'+fns.esc(t)+'</button>'}).join('')+'</div>'
     +(list.length?'<div class="studio-section-count">Tus canciones recientes</div>':'');
  }else if(!list.length){
   box.innerHTML='<div class="studio-message">No encontramos coincidencias ahora. Prueba otro nombre o artista.</div>'
   +'<button type="button" class="studio-action secondary" data-license-query="1">Consultar autorización para «'+fns.esc(q)+'»</button>';return;
- }else box.innerHTML='<div class="studio-section-count">'+list.length+' resultados</div>';
+ }else box.innerHTML='';
  box.insertAdjacentHTML('beforeend',list.map(function(t,i){
   var art=imgSrc(t.artwork);
   return '<button type="button" class="studio-song studio-unified-song" data-unified-song="'+i+'">'
@@ -744,7 +737,7 @@ function open(editing,options){
     audioUrl:editing.music_external_url||null,license:editing.music_license||'',licenseUrl:editing.music_license_url||null,attribution:editing.music_attribution||'',
     duration:Number(editing.music_track_seconds)||0};
  }
- attachEvents();setPanel('photo');preview();
+ var collection=$('#studio-collection');if(collection){(opts.collections||[]).forEach(function(c){var op=document.createElement('option');op.value=c.id;op.textContent=c.name;collection.append(op)});collection.value=S.collection||''}var media=$('.studio-compact-media .studio-file-label');if(media&&editing)media.hidden=true;attachEvents();setPanel('music');preview();
 }
 window.BYAN_STORY_STUDIO={open:open,cleanup:function(){cleanup();S=null;opts=null}};
 })();
