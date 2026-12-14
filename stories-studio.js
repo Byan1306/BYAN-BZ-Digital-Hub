@@ -18,9 +18,10 @@ function appleEmbedURL(t){try{if(!t||!t.link)return '';var u=new URL(t.link);if(
 function cleanup(){if(searchTimer){clearTimeout(searchTimer);searchTimer=null}if(searchAbort){searchAbort.abort();searchAbort=null}stopAudio();if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}}
 function stopAudio(){if(listenAudio){listenAudio.pause();listenAudio.removeAttribute('src');listenAudio.load();listenAudio=null}listenEndsAt=0}
 function markup(){
- return '<style>.studio-wave-editor{background:#15151d;border:1px solid #ffffff0c;border-radius:16px;padding:15px;margin-top:12px}.studio-wave-range{text-align:center;font-size:24px;font-weight:750;color:#f2f2f5;margin:12px 0 3px;font-variant-numeric:tabular-nums}.studio-wave-caption{text-align:center;font-size:12px;color:#a7a7b5;margin-bottom:16px}.studio-wave-svg{display:block;width:100%;height:clamp(90px,18vw,150px)}.studio-wave-editor input[type=range]{width:100%;accent-color:#d5fa47;cursor:pointer}.studio-wave-editor .studio-time-labels{display:flex;justify-content:space-between;color:#b8b8c6;font-size:12px;margin:4px 0 12px}.studio-duration-heading{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:12px;font-size:14px}.studio-duration-heading b{color:#d5fa47}.studio-wave-note{font-size:11px;color:#a1a1b2}.studio-music-title{font-size:18px;font-weight:700;margin:0 0 16px;color:#f4f3ff}.studio-compact-media{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;flex-wrap:wrap}.studio-file-label{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;margin:0!important}.studio-file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.studio-compact-media select{max-width:48%;font-size:12px}.studio-music-only #studio-results[hidden]{display:none!important}.studio-music-only #studio-selected-box:empty{display:none}.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-uploads,.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-licensed-music-extra{display:none}</style><div class="story-dialog story-studio" id="studio-root">'
+ return '<style>.studio-wave-editor{background:#15151d;border:1px solid #ffffff0c;border-radius:16px;padding:15px;margin-top:12px}.studio-wave-range{text-align:center;font-size:24px;font-weight:750;color:#f2f2f5;margin:12px 0 3px;font-variant-numeric:tabular-nums}.studio-wave-caption{text-align:center;font-size:12px;color:#a7a7b5;margin-bottom:16px}.studio-wave-svg{display:block;width:100%;height:clamp(90px,18vw,150px)}.studio-wave-editor input[type=range]{width:100%;accent-color:#d5fa47;cursor:pointer}.studio-wave-editor .studio-time-labels{display:flex;justify-content:space-between;color:#b8b8c6;font-size:12px;margin:4px 0 12px}.studio-duration-heading{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff18;padding-top:14px;margin-top:12px;font-size:14px}.studio-duration-heading b{color:#d5fa47}.studio-wave-note{font-size:11px;color:#a1a1b2}.studio-music-title{font-size:18px;font-weight:700;margin:0 0 16px;color:#f4f3ff}.studio-compact-media{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;flex-wrap:wrap}.studio-file-label{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;margin:0!important}.studio-file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.studio-compact-media select{max-width:48%;font-size:12px}.studio-music-only #studio-results[hidden]{display:none!important}.studio-crop-controls{margin:8px 12px;padding:10px;border:1px solid #ffffff24;border-radius:10px}.studio-crop-controls summary{cursor:pointer;font-size:13px;font-weight:700}.studio-crop-controls label{font-size:12px;display:block;margin:7px 0}.studio-crop-controls input[type=range]{width:100%;accent-color:#a5f7d8}.studio-crop-controls .studio-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-crop-controls button{font-size:12px}.studio-crop-controls [data-photo-fit].active{border-color:#a5f7d8;color:#a5f7d8}.studio-canvas{touch-action:none}.studio-canvas.crop-active:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to right,transparent 33.1%,#ffffff50 33.3%,transparent 33.6%,transparent 66.4%,#ffffff50 66.6%,transparent 66.9%),linear-gradient(to bottom,transparent 33.1%,#ffffff50 33.3%,transparent 33.6%,transparent 66.4%,#ffffff50 66.6%,transparent 66.9%)}.studio-music-only #studio-selected-box:empty{display:none}.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-uploads,.studio-music-only:has(#studio-selected-box .studio-track-selected) .studio-licensed-music-extra{display:none}</style><div class="story-dialog story-studio" id="studio-root">'
  +'<div class="studio-left"><div class="studio-top"><button type="button" class="studio-ghost" id="studio-cancel">← Cancelar</button><strong>BYAN_BZ · STORY</strong><button type="button" class="studio-publish" id="studio-publish">Publicar</button></div>'
  +'<div class="studio-compact-media"><label class="studio-action secondary studio-file-label">＋ Foto o video<input id="studio-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"></label><select id="studio-collection" aria-label="Guardar en colección"><option value="">Solo 24 horas</option></select></div>'
+ +'<details class="studio-crop-controls" id="studio-crop-controls"><summary>✂ Recortar / encuadrar · 9:16</summary><div class="studio-preview-controls"><button type="button" class="studio-action secondary" data-photo-fit="cover">Llenar</button><button type="button" class="studio-action secondary" data-photo-fit="contain">Completo</button><button type="button" class="studio-action secondary" id="studio-photo-reset">Centrar</button></div><label>Zoom <b>100%</b><input aria-label="Zoom" type="range" id="studio-photo-zoom" min="1" max="3" step=".05" value="1"></label><div class="studio-row"><label>Horizontal<input type="range" id="studio-photo-x" min="0" max="100" value="50"></label><label>Vertical<input type="range" id="studio-photo-y" min="0" max="100" value="50"></label></div></details>'
  +'<div class="studio-canvas" id="studio-canvas"><div class="studio-placeholder" id="studio-photo-placeholder"><span>✦</span>Selecciona una fotografía<br>para comenzar tu story</div><img id="studio-preview" alt="Vista previa de la story"><video id="studio-video-preview" muted playsinline loop hidden></video><div class="story-lyrics karaoke" id="studio-lyrics-preview"></div><div class="story-textoverlay bottom" id="studio-caption-preview"></div><div class="story-emoji" id="studio-emoji-preview"></div><div class="studio-crop-hint" id="studio-drag-hint" hidden>Arrastra la foto para ajustar el encuadre</div></div></div>'
  +'<div class="studio-right"><div class="studio-body"><div class="studio-status" id="studio-status" role="status"></div><div id="studio-panel-body"></div><p class="studio-error" id="studio-error" aria-live="polite"></p></div></div></div>';
 }
@@ -43,7 +44,7 @@ function preview(){
  if(src){if(img.getAttribute('src')!==src)img.src=src;img.style.display='block';holder.hidden=true;if(isVideo)video.play().catch(function(){})}
  else{img.style.display='none';holder.hidden=false}
  img.style.objectFit=S.fit;img.style.objectPosition=fns.clamp(S.photoX,0,100)+'% '+fns.clamp(S.photoY,0,100)+'%';
- img.style.transform='scale('+fns.clamp(S.photoZoom,1,3)+')';
+ img.style.transform='scale('+fns.clamp(S.photoZoom,1,3)+')';img.style.transformOrigin=fns.clamp(S.photoX,0,100)+'% '+fns.clamp(S.photoY,0,100)+'%';syncCropControls();
  var filterClasses={original:'none',cinematico:'contrast(1.24) saturate(.86) brightness(.83)',vintage:'sepia(.45) saturate(.78) contrast(.98)',
  noir:'grayscale(1) contrast(1.28)',calido:'sepia(.22) saturate(1.25) brightness(1.05)',frio:'hue-rotate(15deg) saturate(.84) contrast(1.07)',
  lila:'hue-rotate(24deg) saturate(1.36) contrast(1.07)',dreamy:'brightness(1.09) saturate(.78) contrast(.84)'};
@@ -53,6 +54,7 @@ function preview(){
  showStudioLyrics(listenAudio?listenAudio.currentTime:S.start);
  var hint=$('#studio-drag-hint');hint.hidden=!src;
 }
+function syncCropControls(){var root=$('#studio-crop-controls');if(!root||!S)return;[['studio-photo-x',S.photoX],['studio-photo-y',S.photoY],['studio-photo-zoom',S.photoZoom]].forEach(function(p){var e=root.querySelector('#'+p[0]);if(e)e.value=p[1]});var b=root.querySelector('b');if(b)b.textContent=Math.round(S.photoZoom*100)+'%';root.querySelectorAll('[data-photo-fit]').forEach(function(b){b.classList.toggle('active',b.dataset.photoFit===S.fit)});var c=$('#studio-canvas');if(c)c.classList.toggle('crop-active',root.open)}
 function setPanel(panel){
  if(!S)return;
  S.panel=panel;
@@ -555,8 +557,8 @@ function attachEvents(){
   if(t.id==='studio-cancel'){opts.removeLayer();return}
   if(t.id==='studio-publish'){publish();return}
   if(t.dataset.studioPanel){setPanel(t.dataset.studioPanel);return}
-  if(t.dataset.photoFit){S.fit=t.dataset.photoFit;setPanel('photo');preview();return}
-  if(t.id==='studio-photo-reset'){S.photoX=50;S.photoY=50;S.photoZoom=1;setPanel('photo');preview();return}
+  if(t.dataset.photoFit){S.fit=t.dataset.photoFit;preview();return}
+  if(t.id==='studio-photo-reset'){S.photoX=50;S.photoY=50;S.photoZoom=1;preview();return}
   if(t.dataset.studioFilter){S.filter=t.dataset.studioFilter;setPanel('filters');preview();return}
   if(t.dataset.studioSource){setSource(t.dataset.studioSource);return}
   if(t.dataset.applePlay!==undefined){var chosen=S.results[Number(t.dataset.applePlay)];if(!chosen||chosen.source!=='popular')return;S.applePreview=chosen;showApplePreview();var player=$('#studio-apple-preview');if(player)player.scrollIntoView({block:'nearest',behavior:'smooth'});return}
@@ -633,7 +635,7 @@ function attachEvents(){
 }
 function setPhoto(file){
  if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
- S.file=file||null;S.videoDuration=0;if(file)previewURL=URL.createObjectURL(file);preview();
+ S.file=file||null;S.videoDuration=0;if(file){previewURL=URL.createObjectURL(file);S.photoX=S.photoY=50;S.photoZoom=1;var crop=$('#studio-crop-controls');if(crop)crop.open=true}preview();
 }
 function payloadForStory(){
  var t=S.selected;
@@ -693,7 +695,7 @@ function verifyAudioBeforePublish(track){
 async function publish(){
  if(!S||S.busy)return;
  if(!opts.isAdmin()){setError('No tienes permiso para publicar. Inicia sesión como propietario.');return}
- if(!S.file&&!S.editing){setPanel('photo');setError('Primero elige una foto.');return}
+ if(!S.file&&!S.editing){setError('Primero elegí una foto o un video con el botón de arriba.');return}
  if(S.selected&&['openverse','audius'].includes(S.selected.source)&&!S.licenseConfirmed){setPanel('music');setError('Antes de publicar, verifica en la fuente original los permisos de sincronización y marca la confirmación debajo de la canción.');return}
  if(S.selected&&S.mode==='clip'&&S.selected.duration && S.start+S.clip>S.selected.duration){
   setPanel('music');setError('El fragmento debe terminar antes que la canción.');return
@@ -738,7 +740,7 @@ function open(editing,options){
     audioUrl:editing.music_external_url||null,license:editing.music_license||'',licenseUrl:editing.music_license_url||null,attribution:editing.music_attribution||'',
     duration:Number(editing.music_track_seconds)||0};
  }
- var collection=$('#studio-collection');if(collection){(opts.collections||[]).forEach(function(c){var op=document.createElement('option');op.value=c.id;op.textContent=c.name;collection.append(op)});collection.value=S.collection||''}var media=$('.studio-compact-media .studio-file-label');if(media&&editing)media.hidden=true;attachEvents();setPanel('music');preview();
+ var collection=$('#studio-collection');if(collection){(opts.collections||[]).forEach(function(c){var op=document.createElement('option');op.value=c.id;op.textContent=c.name;collection.append(op)});collection.value=S.collection||''}var media=$('.studio-compact-media .studio-file-label');if(media&&editing)media.hidden=true;attachEvents();var crop=$('#studio-crop-controls');if(crop)crop.addEventListener('toggle',syncCropControls);setPanel('music');preview();
 }
 window.BYAN_STORY_STUDIO={open:open,cleanup:function(){cleanup();S=null;opts=null}};
 })();
