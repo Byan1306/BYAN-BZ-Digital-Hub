@@ -382,7 +382,18 @@ function loadSpectralPhoto(){
    fade.addColorStop(0,'white');fade.addColorStop(.65,'white');fade.addColorStop(1,'transparent');p.fillStyle=fade;p.fillRect(0,0,patch.width,patch.height);
    g.drawImage(patch,x-rr,y-rr);
   }
-  const photo=document.createElement('img');photo.className='spectral-photo';photo.alt='';photo.src=c.toDataURL('image/webp',.97);forestLayer.prepend(photo);forestLayer.classList.add('has-photo');spectralPhotoReady=true;paintWorldThumbs();
+  // Spectral forest: high-quality display-resolution resampling and restrained luminance sharpening.
+  const hd=document.createElement('canvas'),target=mobileHub()?1920:3840;
+  hd.width=target;hd.height=Math.round(target*h/w);
+  const hg=hd.getContext('2d',{willReadFrequently:true});
+  hg.imageSmoothingEnabled=true;hg.imageSmoothingQuality='high';hg.drawImage(c,0,0,hd.width,hd.height);
+  // Unsharp mask against a softly blurred copy; avoid amplifying deep-shadow noise.
+  const soft=document.createElement('canvas');soft.width=hd.width;soft.height=hd.height;
+  const sg=soft.getContext('2d',{willReadFrequently:true});sg.filter='blur(1.4px)';sg.drawImage(hd,0,0);
+  const sharp=hg.getImageData(0,0,hd.width,hd.height),blur=sg.getImageData(0,0,hd.width,hd.height),a=sharp.data,b=blur.data;
+  for(let k=0;k<a.length;k+=4){const l=.2126*a[k]+.7152*a[k+1]+.0722*a[k+2],lb=.2126*b[k]+.7152*b[k+1]+.0722*b[k+2],d=l-lb;const v=Math.abs(d)>.7?Math.max(-9,Math.min(9,d*.82))*Math.min(1,l/24):0;a[k]+=v;a[k+1]+=v;a[k+2]+=v}
+  hg.putImageData(sharp,0,0);soft.width=soft.height=1;
+  const photo=document.createElement('img');photo.className='spectral-photo';photo.alt='';photo.src=hd.toDataURL('image/webp',.99);hd.width=hd.height=1;c.width=c.height=1;forestLayer.prepend(photo);forestLayer.classList.add('has-photo');spectralPhotoReady=true;paintWorldThumbs();
   const swarm=document.createElement('div');swarm.className='spectral-live-swarm';
   for(let i=0;i<7;i++){
    const b=document.createElement('div');b.className='spectral-live-butterfly';b.style.setProperty('--duration',(34+i*7)+'s');b.style.setProperty('--phase',(-i*13.7-4)+'s');b.style.setProperty('--size',(i%3===0?30: i%3===1?18:11)+'px');b.style.setProperty('--flap',(.48+i%3*.12)+'s');b.style.setProperty('--depth',(.58+i%3*.18));b.style.setProperty('--route',i%2?'spectralFlyB':'spectralFlyA');
