@@ -202,13 +202,8 @@ html.spectral-active #inicio.hero:after{background:linear-gradient(90deg,#02080e
 @keyframes sf-watch{0%,20%,53%,77%,100%{opacity:.49}21%,24%,54%,56%,78%,83%{opacity:.02}25%,57%,84%{opacity:.64}}
 .spectral-world .sf-wraith{animation:sf-haunt 24s ease-in-out infinite alternate;transform-origin:0 0}
 @keyframes sf-haunt{0%{transform:translate(0,0);opacity:.64}100%{transform:translate(-12px,-14px);opacity:.91}}
-.spectral-world .sf-butterfly-flight{animation:sf-flight 17s ease-in-out var(--flight) infinite alternate;filter:drop-shadow(0 0 4px #8ee5cf80)}
-.spectral-world .sf-butterfly-left,.spectral-world .sf-butterfly-right{transform-box:fill-box;transform-origin:right center;animation:sf-wing .85s ease-in-out infinite alternate}
-.spectral-world .sf-butterfly-right{transform-origin:left center;animation-delay:-.1s}
-@keyframes sf-wing{from{transform:scaleX(1)}to{transform:scaleX(.17)}}
-@keyframes sf-flight{0%{transform:translate(0,0) rotate(-10deg);opacity:.23}33%{transform:translate(25px,-18px) rotate(7deg);opacity:.75}70%{transform:translate(-15px,-35px) rotate(-9deg);opacity:.45}100%{transform:translate(15px,-10px) rotate(5deg);opacity:.67}}
-html.spectral-static .sf-eye-pulse,html.spectral-static .sf-wraith,html.spectral-static .sf-butterfly-flight,html.spectral-static .sf-butterfly-left,html.spectral-static .sf-butterfly-right{animation:none!important}
-@media(prefers-reduced-motion:reduce){.spectral-world .sf-eye-pulse,.spectral-world .sf-wraith,.spectral-world .sf-butterfly-flight,.spectral-world .sf-butterfly-left,.spectral-world .sf-butterfly-right{animation:none!important}}
+html.spectral-static .sf-eye-pulse,html.spectral-static .sf-wraith{animation:none!important}
+@media(prefers-reduced-motion:reduce){.spectral-world .sf-eye-pulse,.spectral-world .sf-wraith{animation:none!important}}
 </style><style>
 /* Responsive featured layout: full names, dedicated icon space, no tiny columns. */
 #gaming .bento .featured-custom .featured-copy h3{overflow-wrap:break-word;word-break:normal;hyphens:none}
@@ -278,8 +273,7 @@ html.spectral-static .sf-eye-pulse,html.spectral-static .sf-wraith,html.spectral
 .spectral-world.has-photo>svg.spectral-creatures{z-index:3}
 .spectral-world.has-photo .spectral-fog{z-index:2;opacity:.17;filter:blur(28px)}
 .spectral-world.has-photo .spectral-mote{z-index:3;opacity:.12}
-.spectral-world .sf-eye-pulse{filter:none!important}.spectral-world .spectral-mote,.spectral-world .spectral-fog{display:none!important}.spectral-world{background-color:#040d12!important}.spectral-world .spectral-photo,.spectral-world>svg{animation:none!important;transform:none!important}.spectral-world .sf-butterfly-flight{opacity:.75}
-.spectral-world.has-photo .sf-butterfly-flight{filter:drop-shadow(0 0 5px #2deaffb0) drop-shadow(0 0 11px #19bada75)}
+.spectral-world .sf-eye-pulse{filter:none!important}.spectral-world .spectral-mote,.spectral-world .spectral-fog{display:none!important}.spectral-world{background-color:#040d12!important}.spectral-world .spectral-photo,.spectral-world>svg{animation:none!important;transform:none!important}
 html.spectral-active #inicio.hero:after{background:linear-gradient(90deg,#02070b80 0%,#03090e24 46%,transparent 85%),linear-gradient(0deg,#03080dcc 0%,transparent 36%)}
 html.spectral-active .room-backdrop:after{background:linear-gradient(90deg,#030910ac,#03091030),linear-gradient(0deg,#03080d80,transparent 60%)}
 @media(max-width:760px){.spectral-world .spectral-photo{object-position:62% 52%;filter:grayscale(1) sepia(.75) hue-rotate(145deg) saturate(.85) brightness(.58) contrast(1.06)}html.spectral-active #inicio.hero:after{background:linear-gradient(180deg,#02070b36,transparent 44%,#03080da8)}}
@@ -341,16 +335,15 @@ function spectralArtwork(overlayOnly=false){
  function eyes(x,y,scale,delay,color){return '<g class="sf-eyes" transform="translate('+x+' '+y+') scale('+scale+')" style="--blink:'+delay+'s"><g class="sf-eye-pulse" fill="'+color+'"><ellipse cx="-6" cy="0" rx="3.5" ry="2.1" opacity=".15" filter="url(#sf-soft)"/><ellipse cx="6" cy="0" rx="3.5" ry="2.1" opacity=".15" filter="url(#sf-soft)"/><path d="M-8.8 -.6Q-6 -2.7 -3.3 0Q-6 2.1 -8.8 -.6M3.3 0Q6 -2.7 8.8 -.6Q6 2.1 3.3 0"/><path d="M-6.1 -1.1v2M6.1 -1.1v2" stroke="#091417" stroke-width=".65"/></g></g>'}
  function owl(x,y,scale){return '<g transform="translate('+x+' '+y+') scale('+scale+')"><path d="M-22 19Q0 16 24 20" stroke="#10262b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-15 -15L-14 -30L-5 -22Q0 -24 5 -22L14 -30L15 -15Q23 8 9 19L1 25L-9 19Q-23 8 -15 -15Z" fill="#061217"/><path d="M-13 0Q-13 13 -4 18M13 0Q13 13 4 18" stroke="#315054" stroke-width="1.2" fill="none" opacity=".45"/>'+eyes(0,-12,1,-8,'#dacb8b')+'</g>'}function deer(x,y,scale,flip,opacity){return '<g transform="translate('+x+' '+y+') scale('+(scale*flip)+' '+scale+')" fill="#091b20" stroke="#091b20" opacity="'+opacity+'"><path d="M-47 -34Q-36 -48 -10 -45Q12 -44 23 -40L29 -57Q31 -67 38 -70L50 -67L57 -60L54 -55L42 -54L38 -35Q32 -23 26 -19L16 -19Q-7 -17 -28 -24L-42 -20Z"/><path d="M-43 -37L-54 -46L-55 -35L-48 -28Z M35 -67L31 -79L39 -71L45 -72L52 -78L48 -65Z"/><path d="M-39 -28L-42 -9L-45 11L-40 11L-32 -8L-29 -26M-23 -25L-20 -5L-23 11L-18 11L-13 -6L-12 -23M16 -27L18 -7L14 11L19 11L26 -6L25 -26M28 -30L31 -9L30 11L35 11L37 -10L34 -36" stroke="none"/><path d="M37 -70Q30 -82 30 -96M31 -83L23 -88L20 -98M30 -90L34 -101M43 -71Q48 -83 48 -95M48 -84L57 -91L58 -101M48 -92L43 -101" fill="none" stroke-width="2" stroke-linecap="round"/><path d="M-34 -38Q-9 -44 20 -36" stroke="#89a6a2" stroke-width="1.5" opacity=".13" fill="none"/><circle cx="49" cy="-63" r="1.1" fill="#a4d8c7" stroke="none" opacity=".5"/></g>'}
  function apparition(x,y,scale){return '<g transform="translate('+x+' '+y+') scale('+scale+')" opacity=".72"><g class="sf-wraith"><ellipse cx="0" cy="32" rx="42" ry="86" fill="url(#sf-mist)" opacity=".3"/><path d="M0 -49Q-20 -48 -24 -26L-40 -4L-53 34L-42 25L-47 52L-27 35L-32 76L-17 60L-10 89L-1 69L13 85L15 54L32 74L29 43L49 56L38 12L20 -22Q18 -43 0 -49Z" fill="#07151b"/><path d="M0 -47Q-13 -42 -17 -23L-11 -7L0 3L12 -9L17 -26Q14 -42 0 -47Z" fill="#142b31"/><path d="M0 -37Q-11 -32 -10 -20L0 -6L10 -20Q10 -33 0 -37Z" fill="#02090d"/><path d="M-17 -14Q-32 24 -22 56M14 -15Q23 20 14 60M0 6Q-5 41 3 72" fill="none" stroke="#35565a" stroke-width="2" opacity=".23"/><path d="M-24 -8Q-40 10 -51 19M20 -8Q39 8 51 18" fill="none" stroke="#07151b" stroke-width="7" stroke-linecap="round"/></g></g>'}
- function butterfly(x,y,scale,delay){return '<g transform="translate('+x+' '+y+') scale('+scale+')"><g class="sf-butterfly-flight" style="--flight:'+delay+'s"><g class="sf-butterfly-left"><path d="M0 0C-9 -16 -19 -14 -13 -5C-21 -3 -14 9 -2 3Z" fill="#8de8d9" fill-opacity=".42" stroke="#b5f5e9" stroke-width=".8"/><path d="M-1 0L-11 -7M-1 1L-11 4" stroke="#d8fff7" stroke-width=".6" opacity=".5"/></g><g class="sf-butterfly-right"><path d="M0 0C9 -16 19 -14 13 -5C21 -3 14 9 2 3Z" fill="#8de8d9" fill-opacity=".42" stroke="#b5f5e9" stroke-width=".8"/><path d="M1 0L11 -7M1 1L11 4" stroke="#d8fff7" stroke-width=".6" opacity=".5"/></g><path d="M0 -4L0 5M0 -3L-3 -7M0 -3L3 -7" stroke="#d8fff7" stroke-width=".8" stroke-linecap="round"/></g></g>'}
- if(overlayOnly){return '<svg class="spectral-creatures" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+defs+[[48,403,.48],[192,365,.35],[350,425,.46],[382,480,.35],[530,488,.48],[704,505,.42],[835,498,.40],[950,416,.53],[1060,525,.34],[1287,376,.53],[1260,487,.40],[1410,468,.49],[610,371,.32],[1150,562,.32],[880,561,.28]].map(([x,y,z],i)=>'<g transform="translate('+x+' '+y+') scale('+z+')" style="--blink:-'+(i*2.71)+'s"><g class="sf-eye-pulse" fill="#b1c8c7" opacity=".66"><path d="M-9 -1Q-6 1 -3 -1Q-6 3 -9 -1M3 -1Q6 1 9 -1Q6 3 3 -1"/></g></g>').join('')+butterfly(505,548,.65,-4)+butterfly(1124,450,.88,-7)+butterfly(770,610,.30,-11)+'</svg>'}
+ if(overlayOnly){return '<svg class="spectral-creatures" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+defs+[[48,403,.48],[192,365,.35],[350,425,.46],[382,480,.35],[530,488,.48],[704,505,.42],[835,498,.40],[950,416,.53],[1060,525,.34],[1287,376,.53],[1260,487,.40],[1410,468,.49],[610,371,.32],[1150,562,.32],[880,561,.28]].map(([x,y,z],i)=>'<g transform="translate('+x+' '+y+') scale('+z+')" style="--blink:-'+(i*2.71)+'s"><g class="sf-eye-pulse" fill="#b1c8c7" opacity=".66"><path d="M-9 -1Q-6 1 -3 -1Q-6 3 -9 -1M3 -1Q6 1 9 -1Q6 3 3 -1"/></g></g>').join('')+'</svg>'}
 
  let art='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+defs+'<rect width="1440" height="900" fill="url(#sf-sky)"/><rect width="1440" height="900" fill="url(#sf-halo)"/>';
  art+='<g opacity=".13" fill="#a5dfd6"><path d="M1035 -80L1100 -80L660 760L470 790Z"/><path d="M1150 -90L1170 -90L1010 790L910 780Z"/></g>';
  const layers=[{count:52,base:range(590,620),height:[260,580],width:[2,9],color:'#27464a',opacity:.43,blur:true},{count:40,base:665,height:[340,780],width:[6,18],color:'#183439',opacity:.88},{count:29,base:760,height:[460,1000],width:[12,37],color:'#0c2026',opacity:1},{count:13,base:925,height:[720,1260],width:[28,85],color:'#061015',opacity:1}];
- for(let [i,l] of layers.entries()){art+='<g opacity="'+l.opacity+'"'+(l.blur?' filter="url(#sf-soft)"':'')+'>';for(let j=0;j<l.count;j++){let x=-100+j*1640/Math.max(1,l.count-1)+range(-32,32);if(i===3&&x>440&&x<1140&&rnd()<.62)continue;let y=l.base+range(-34,28);art+=tree(x,y,range(...l.height),range(...l.width),l.color,i>1?2:1)}art+='</g>';if(i<3){let y=570+i*66;art+='<ellipse cx="850" cy="'+y+'" rx="810" ry="'+(86+i*24)+'" fill="url(#sf-mist)"/>'}if(i===0){art+=apparition(1098,486,.53);art+=eyes(825,388,.58,-3,'#bddcbf')}if(i===1){art+=deer(1048,674,.37,-1,.63)+deer(1140,685,.27,1,.46);art+=eyes(650,452,.75,-9,'#c2d5a6')+eyes(1236,414,.67,-13,'#b9e6d0')}if(i===2){art+=eyes(946,348,.85,-6,'#e9d5a3')+eyes(338,535,.92,-17,'#bbdccc')+deer(870,744,.48,1,.82);art+=butterfly(1025,530,.60,-4)+butterfly(760,604,.48,-11)}}
+ for(let [i,l] of layers.entries()){art+='<g opacity="'+l.opacity+'"'+(l.blur?' filter="url(#sf-soft)"':'')+'>';for(let j=0;j<l.count;j++){let x=-100+j*1640/Math.max(1,l.count-1)+range(-32,32);if(i===3&&x>440&&x<1140&&rnd()<.62)continue;let y=l.base+range(-34,28);art+=tree(x,y,range(...l.height),range(...l.width),l.color,i>1?2:1)}art+='</g>';if(i<3){let y=570+i*66;art+='<ellipse cx="850" cy="'+y+'" rx="810" ry="'+(86+i*24)+'" fill="url(#sf-mist)"/>'}if(i===0){art+=apparition(1098,486,.53);art+=eyes(825,388,.58,-3,'#bddcbf')}if(i===1){art+=deer(1048,674,.37,-1,.63)+deer(1140,685,.27,1,.46);art+=eyes(650,452,.75,-9,'#c2d5a6')+eyes(1236,414,.67,-13,'#b9e6d0')}if(i===2){art+=eyes(946,348,.85,-6,'#e9d5a3')+eyes(338,535,.92,-17,'#bbdccc')+deer(870,744,.48,1,.82)}}
  art+='<path d="M0 778Q220 721 410 789T810 792T1440 751V900H0Z" fill="url(#sf-floor)"/>';
  for(let j=0;j<150;j++){let x=range(0,1440),y=range(784,916),h=range(4,33);art+='<path d="M'+n(x)+' '+n(y)+'q'+n(range(-4,4))+' '+n(-h*.5)+' '+n(range(-13,13))+' '+n(-h)+'" fill="none" stroke="'+(j%3?'#09181a':'#12272a')+'" stroke-width="'+n(range(.6,2.4))+'" opacity=".66"/>'}
- art+=owl(1268,398,.56)+eyes(1150,550,.58,-12,'#a9dbd0')+butterfly(1185,590,.74,-7)+butterfly(910,452,.42,-15);art+='<ellipse cx="1030" cy="735" rx="420" ry="88" fill="url(#sf-mist)" opacity=".65"/><rect width="1440" height="900" fill="url(#sf-vignette)"/><rect width="1440" height="900" filter="url(#sf-grain)" opacity=".035" style="mix-blend-mode:soft-light"/></svg>';return art
+ art+=owl(1268,398,.56)+eyes(1150,550,.58,-12,'#a9dbd0');art+='<ellipse cx="1030" cy="735" rx="420" ry="88" fill="url(#sf-mist)" opacity=".65"/><rect width="1440" height="900" fill="url(#sf-vignette)"/><rect width="1440" height="900" filter="url(#sf-grain)" opacity=".035" style="mix-blend-mode:soft-light"/></svg>';return art
 }
 const forestSvg=spectralArtwork(true),forestPreview=URL.createObjectURL(new Blob([forestSvg],{type:'image/svg+xml'}));
 const forestLayer=document.createElement('div');forestLayer.className='spectral-world';forestLayer.hidden=true;forestLayer.setAttribute('aria-hidden','true');forestLayer.innerHTML='';hero.prepend(forestLayer);
@@ -401,67 +394,17 @@ function mountSpectralScene(photo){
  const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const eyes=[[170,134,17],[160,244,18],[464,312,12],[928,154,12],[1388,106,15],[1404,299,16],[85,477,21],[541,481,12],[945,509,12],[1088,489,12],[1497,503,12],[1641,593,19],[461,577,10],[1394,623,10],[461,682,13],[237,734,19],[501,793,16],[920,741,14],[1069,746,15],[1508,696,15],[1549,708,12],[785,689,10],[685,707,9],[1296,705,11]].map(([x,y,w])=>({x,y,w,next:rand(3,25),until:0}));
- // Approximate source-aligned silhouettes of actual tree trunks. Each has a depth.
- const trunks=[
- {z:.85,pts:[[79,0],[146,0],[124,150],[108,330],[108,504],[129,680],[154,815],[65,830],[49,644],[64,400],[62,215]]},
- {z:.91,pts:[[293,0],[392,0],[393,170],[386,379],[379,550],[407,690],[436,819],[365,849],[280,817],[293,655],[313,465],[303,234]]},
- {z:.69,pts:[[1020,0],[1084,0],[1074,241],[1081,455],[1099,680],[1124,764],[1010,780],[1015,590],[1022,370]]},
- {z:.71,pts:[[1453,0],[1500,0],[1495,206],[1511,425],[1532,696],[1468,750],[1460,556],[1448,313]]},
- {z:.93,pts:[[1577,0],[1644,0],[1634,285],[1643,488],[1672,767],[1600,810],[1581,630],[1582,380]]},
- {z:.47,pts:[[691,0],[722,0],[722,340],[728,530],[741,738],[697,750],[692,514]]},
- {z:.45,pts:[[499,0],[524,0],[521,330],[536,635],[490,650],[499,365]]}
- ];
- for(const t of trunks){const path=new Path2D();t.pts.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));path.closePath();t.path=path;}
- // No neon trails or ornamental outlines: dim, organic woodland butterflies.
- const bugs=Array.from({length:9},()=>{const z=rand(.16,.88),x=rand(40,W-40),y=rand(160,830);return{x,y,z,vx:rand(-18,18),vy:rand(-12,12),tx:x,ty:y,tz:z,turn:0,phase:rand(0,6.28),rate:rand(3.4,5.9),seed:rand(0,100),size:rand(.76,1.14)};});
- function target(b){b.tx=rand(25,W-25);b.ty=rand(110,H-75);b.tz=rand(.12,.91);b.turn=rand(2.5,9);}
- function wing(c,side,flap,shade){
-  c.save();c.scale(side*flap,1);
-  const g=c.createLinearGradient(0,3,19,-18);
-  g.addColorStop(0,'rgba(51,101,102,.65)');g.addColorStop(.45,'rgba(41,132,135,.64)');g.addColorStop(.78,'rgba(89,173,172,.54)');g.addColorStop(1,'rgba(13,48,55,.48)');
-  c.fillStyle=g;c.beginPath();c.moveTo(0,-1);c.bezierCurveTo(3,-7,6,-19,15,-22);c.bezierCurveTo(20,-24,23,-17,21,-11);c.bezierCurveTo(18,-4,10,0,3,3);c.closePath();c.fill();
-  const h=c.createLinearGradient(0,0,14,15);h.addColorStop(0,'rgba(25,68,70,.64)');h.addColorStop(.58,'rgba(63,151,151,.57)');h.addColorStop(1,'rgba(13,42,48,.48)');
-  c.fillStyle=h;c.beginPath();c.moveTo(1,1);c.bezierCurveTo(8,-1,17,2,16,9);c.bezierCurveTo(15,14,11,17,8,13);c.bezierCurveTo(5,14,2,8,1,4);c.closePath();c.fill();
-  c.strokeStyle='rgba(9,32,37,.55)';c.lineWidth=.75;c.stroke();
-  c.strokeStyle='rgba(12,49,54,.56)';c.lineWidth=.55;c.beginPath();c.moveTo(2,0);c.quadraticCurveTo(10,-8,16,-20);c.moveTo(3,1);c.quadraticCurveTo(14,-4,21,-12);c.moveTo(3,3);c.quadraticCurveTo(8,5,12,13);c.stroke();
-  c.globalAlpha*=shade;c.fillStyle='rgba(150,222,208,.33)';c.beginPath();c.ellipse(16,-13,1.1,2.6,.45,0,Math.PI*2);c.fill();c.restore();
- }
- function drawBug(b,t){
-  const s=(.22+b.z*.64)*b.size,opacity=.28+b.z*.58;
-  const burst=.68+.32*Math.sin(t*.71+b.seed),pulse=Math.sin(t*b.rate*6.283+b.phase);
-  const flap=.12+.88*Math.pow(Math.abs(pulse),.78)*burst;
-  ctx.save();ctx.globalAlpha=opacity;ctx.translate(b.x,b.y);
-  ctx.rotate(Math.atan2(b.vx,-b.vy)*.52+Math.sin(t*1.7+b.phase)*.16);ctx.scale(s,s);
-  // A tiny diffuse halo, limited to the wings rather than a visible glowing orb.
-  if(b.z>.5){const g=ctx.createRadialGradient(0,0,1,0,0,24);g.addColorStop(0,'rgba(46,124,123,.095)');g.addColorStop(1,'rgba(46,124,123,0)');ctx.fillStyle=g;ctx.fillRect(-24,-24,48,48);}
-  const bank=Math.max(-.32,Math.min(.32,b.vx*.005));
-  wing(ctx,-1,Math.max(.09,flap*(1-bank)),.8);wing(ctx,1,Math.max(.09,flap*(1+bank)),1);
-  ctx.strokeStyle='rgba(20,45,47,.95)';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,8);ctx.stroke();
-  ctx.strokeStyle='rgba(106,165,159,.48)';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(0,-4);ctx.quadraticCurveTo(-2,-8,-4,-10);ctx.moveTo(0,-4);ctx.quadraticCurveTo(2,-8,4,-10);ctx.stroke();ctx.restore();
- }
  let cw=0,ch=0,scale=1,ox=0,oy=0,last=0,clock=0,raf=0,waiting=0,needs=true;
  function resize(){const r=forestLayer.getBoundingClientRect();if(!r.width||!r.height)return false;const eco=quality==='low',d=Math.min(devicePixelRatio||1,eco?1.25:2, (eco?1920:3840)/r.width,(eco?1080:2160)/r.height),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(w!==cw||h!==ch){scene.width=cw=w;scene.height=ch=h;scale=Math.max(w/W,h/H);ox=(w-W*scale)/2;oy=(h-H*scale)/2;needs=true;}return true;}
- function update(dt){for(const b of bugs){b.turn-=dt;if(b.turn<=0||Math.hypot(b.tx-b.x,b.ty-b.y)<65)target(b);const dx=b.tx-b.x,dy=b.ty-b.y,n=Math.max(1,Math.hypot(dx,dy)),speed=19+b.z*39;
-  const sway=Math.sin(clock*1.1+b.seed)*14+Math.sin(clock*2.8+b.seed)*7,follow=1-Math.exp(-dt*1.1);
-  b.vx=mix(b.vx,dx/n*speed+sway,follow);b.vy=mix(b.vy,dy/n*speed+Math.cos(clock*1.65+b.seed)*15+Math.sin(clock*3.2+b.phase)*5,follow);
-  b.x=clamp(b.x+b.vx*dt,8,W-8);b.y=clamp(b.y+b.vy*dt,85,H-55);b.z=mix(b.z,b.tz,dt*.12);
-
- }}
  function draw(animated){ctx.setTransform(scale,0,0,scale,ox,oy);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(plate,0,0,W,H);
   if(!animated)return;
   // Brief, asynchronous blinks affect the actual photographed eye locations.
   for(const e of eyes){if(clock>e.next){e.until=clock+rand(.15,.32);e.next=clock+rand(7,32);}
    if(clock<e.until){const f=Math.sin(Math.PI*clamp((e.until-clock)/.32,0,1));const g=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.w*.76+2);g.addColorStop(0,'rgba(3,12,15,'+(.93*f)+')');g.addColorStop(.75,'rgba(3,12,15,'+(.8*f)+')');g.addColorStop(1,'rgba(3,12,15,0)');ctx.save();ctx.translate(e.x,e.y);ctx.scale(1,.48);ctx.translate(-e.x,-e.y);ctx.fillStyle=g;ctx.fillRect(e.x-e.w-3,e.y-e.w-3,(e.w+3)*2,(e.w+3)*2);ctx.restore();}
   }
-  const count=quality==='low'?4:7;
-  // Draw far-to-near; mask out trunks in front of each creature, so it disappears naturally behind the trees.
-  for(const b of bugs.slice(0,count).sort((a,b)=>a.z-b.z)){ctx.save();
-   for(const tr of trunks)if(tr.z>b.z){const outside=new Path2D();outside.rect(-10,-10,W+20,H+20);outside.addPath(tr.path);ctx.clip(outside,'evenodd');}
-   drawBug(b,clock);ctx.restore();
-  }
  }
  function frame(now){raf=0;if(forestLayer.hidden||document.hidden){last=0;return;}if(!resize()){last=0;return;}const animated=!paused&&quality!=='off'&&!reduced.matches;
-  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;if(animated){clock+=dt;update(dt);draw(true);raf=requestAnimationFrame(frame);}else{draw(false);last=0;}needs=false;
+  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;if(animated){clock+=dt;draw(true);raf=requestAnimationFrame(frame);}else{draw(false);last=0;}needs=false;
  }
  function wake(){if(waiting){clearTimeout(waiting);waiting=0;}if(!raf&&!forestLayer.hidden&&!document.hidden){raf=requestAnimationFrame(frame);}}
  new MutationObserver(wake).observe(forestLayer,{attributes:true,attributeFilter:['hidden']});
