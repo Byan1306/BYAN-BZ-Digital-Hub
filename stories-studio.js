@@ -729,6 +729,7 @@ function open(editing,options){
  options.mount('compose',markup());
  opts=options;
  S=initStoryState(editing);
+ if(!editing&&options.initialCollection&&(options.collections||[]).some(function(c){return c.id===options.initialCollection})){S.collection=options.initialCollection;S.pinned=true}
  if(editing&&(editing.music_path||editing.music_track_id||editing.music_external_url)){
   S.selected={source:editing.music_source||'upload',
     id:editing.music_track_id||String(editing.music_path||editing.music_external_url||''),
